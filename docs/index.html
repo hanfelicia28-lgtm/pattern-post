@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f8f4ea">
   <title>花色邮局</title>
   <style>
@@ -27,6 +28,12 @@
 }
 *, *::after, *::before { box-sizing: border-box; }
 body { margin: 0; }
+#studio, .reader { --green: var(--skin-accent, #385549); }
+#studio {
+  --shelf: color-mix(in srgb, var(--skin-ground, #e1e8dc) 18%, #fbf8ef);
+  min-height: 100vh;
+  background-color: var(--shelf);
+}
 [hidden] { display: none !important; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -51,8 +58,8 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
   border-radius: 4px; color: inherit; text-decoration: none;
   background: #faf6ed; white-space: nowrap; font-size: 14px;
 }
-.primary { background: var(--green); border-color: var(--green); color: #fffdf4; }
-.primary:hover { background: #2e473d; }
+.primary { background: var(--green); border-color: var(--green); color: var(--skin-foreground, #fffdf4); }
+.primary:hover { filter: brightness(.93); }
 .quiet:hover { border-color: var(--green); }
 .desk {
   margin: auto; max-width: 1540px; padding: 25px clamp(14px, 4vw, 54px) 28px;
@@ -65,9 +72,37 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 .preview-board {
   position: relative; isolation: isolate; display: grid; place-items: center;
   padding: clamp(19px, 5vw, 56px); min-height: min(650px, 77vh);
-  background: radial-gradient(ellipse at 50% 32%, #ecebe0 18%, transparent 74%),
-      repeating-linear-gradient(98deg, #4b615009 0 1px, transparent 2px 5px), #e1e8dc;
   border: 1px solid #adb7a9; border-radius: 5px;
+}
+.scene { background-color: var(--skin-ground, #e1e8dc); }
+.scene[data-background="desk"] {
+  background-image: radial-gradient(ellipse at 50% 32%, #fffdf340 18%, transparent 74%),
+    repeating-linear-gradient(98deg, #42564812 0 1px, transparent 2px 5px);
+}
+.scene[data-background="grid"] {
+  background-image: linear-gradient(#3f51483b 1px, transparent 1px), linear-gradient(90deg, #3f51483b 1px, transparent 1px);
+  background-position: center;
+  background-size: 25px 25px;
+}
+.scene[data-background="dotted"] {
+  background-image: radial-gradient(circle, #6c53486b 1.15px, transparent 1.6px);
+  background-position: center;
+  background-size: 17px 17px;
+}
+.scene[data-background="linen"] {
+  background-image: repeating-linear-gradient(0deg, #fff9 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #4e493124 0 1px, transparent 1px 3px);
+}
+.scene[data-background="lace"] {
+  background-image: linear-gradient(color-mix(in srgb, var(--skin-ground, #e1e8dc) 43%, transparent),
+      color-mix(in srgb, var(--skin-ground, #e1e8dc) 43%, transparent)), url('./assets/butter-woven-lace.jpg');
+  background-size: auto, 420px auto;
+}
+.scene[data-background="image"] {
+  background-image: linear-gradient(#fff9e61f, #fff9e61f), var(--skin-image, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 .preview-board::after { content: ""; position: absolute; inset: 11px; border: 1px dashed #94a08e; z-index: -1; pointer-events: none; }
 .preview-board canvas, .sealed canvas { max-width: 100%; width: 100%; height: auto; display: block; }
@@ -113,7 +148,7 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 .letter-from { margin-top: 20px; text-align: end; white-space: pre-wrap; }
 .empty-copy { color: #606b58; }
 .editor { min-width: 0; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; padding: 3px; margin-bottom: 16px; background: #e9e4d7; border-radius: 5px; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; padding: 3px; margin-bottom: 16px; background: #e9e4d7; border-radius: 5px; }
 .steps button { padding: 8px; border: 1px solid transparent; background: transparent; font-size: 15px; }
 .steps button[aria-pressed="true"] { background: var(--shelf); border-color: var(--line); border-radius: 3px; }
 .editor h2 { margin: 15px 0 7px; }
@@ -136,6 +171,28 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 .colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .color-choice { width: 29px; height: 29px; border: 1px solid #8f8576; border-radius: 50%; background: var(--color); }
 .color-choice[aria-pressed="true"] { outline: 2px solid var(--green); outline-offset: 2px; }
+#skin-settings h2:first-child { margin-top: 0; }
+.skin-palette-list, .skin-background-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.skin-option {
+  display: grid; align-content: start; gap: 4px; padding: 4px 4px 5px;
+  border: 1px solid var(--line); border-radius: 3px; background: #fcf8ef;
+  text-align: start; font-size: 14px; overflow-wrap: anywhere;
+}
+.skin-option:hover { border-color: var(--green); }
+.skin-option[aria-pressed="true"] { border-color: #3f6150; box-shadow: inset 0 0 0 1px #3f6150; background: #e9eddf; }
+.skin-sample { display: block; border: 1px solid #a3947d64; border-radius: 2px; height: 38px; }
+.palette-sample { background-image: linear-gradient(140deg, var(--palette-ground) 70%, var(--palette-accent) 70%); }
+.skin-sample[data-background="lace"] { background-size: auto, 160px auto; }
+.skin-sample[data-background="image"] {
+  background-image: linear-gradient(150deg, #b3b9a5 42%, #e0ceb5 43% 59%, #788e7e 60%);
+}
+.custom-skin { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+.custom-skin label { display: flex; gap: 5px; align-items: center; justify-content: space-between; min-width: 0; font-size: 14px; }
+.custom-skin input { flex: none; width: 43px; height: 35px; padding: 2px; border: 1px solid var(--line); background: #fffbf4; }
+.skin-image-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; margin-top: 12px; }
+.skin-image-form label, #skin-image-status { grid-column: 1 / -1; font-size: 14px; }
+.skin-image-form input { width: 100%; min-width: 0; padding: 7px; border: 1px solid #a9a292; border-radius: 3px; background: #fffcf2; }
+#skin-image-status { color: var(--muted); }
 .scale { display: flex; align-items: center; justify-content: space-between; margin: 15px 0 4px; font-size: 14px; }
 #scale { width: 100%; accent-color: var(--green); margin: 0; }
 #writing { display: grid; gap: 12px; }
@@ -144,14 +201,17 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 #writing textarea { min-height: 150px; resize: vertical; font-size: 16px; }
 #letter-length { color: var(--muted); font-size: 13px; text-align: end; margin-top: -8px; }
 .status { padding-inline: 16px; text-align: center; color: #814738; }
-.reader { min-height: 100vh; background: #e5e9de; }
+.reader { min-height: 100vh; }
 .reader-top, .reader-actions { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px 15px; }
+.reader-top { background-color: color-mix(in srgb, var(--skin-ground, #e1e8dc) 26%, #fffdf3); }
 .reader-top strong { font: 21px "Songti SC", SimSun, serif; }
 .sealed { display: grid; place-items: center; min-height: min(610px, 82svh); }
 .sealed button { width: min(92%, 720px); border: 0; background: transparent; display: grid; justify-items: center; gap: 5px; }
-.sealed button strong { background: var(--green); color: #fff9ec; border-radius: 4px; padding: 8px 15px; font-size: 15px; }
+.sealed button strong { background: var(--green); color: var(--skin-foreground, #fff9ec); border-radius: 4px; padding: 8px 15px; font-size: 15px; }
+#delivery-caption:not(:empty) { background-color: #fffcf2e8; border-radius: 3px; padding: 2px 8px; }
 .opened { padding: 12px 13px 38px; display: grid; justify-items: center; gap: 14px; }
 .opened .paper-slot { width: min(100%, 610px); }
+.opened .paper:focus-visible { outline: 2px solid #6c7f70; outline-offset: 3px; }
 .opened:not([hidden]) .paper { animation: unfold .45s ease-out both; }
 @keyframes unfold { from { opacity: 0; translate: 0 17px; } to { opacity: 1; translate: 0 0; } }
 #invalid-link { text-align: center; padding: 45px 20px; }
@@ -642,7 +702,7 @@ const baseColors = [
 
 
 
-const MAX_BYTES = 12000;
+const MAX_BYTES = 16000;
 
 function toBase64(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '');
@@ -685,7 +745,7 @@ async function encodeLetter(draft) {
 }
 
 async function decodeLetter(code) {
-  if (!/^[uz][a-zA-Z0-9_-]{1,16000}$/.test(code)) throw new Error('Invalid letter link.');
+  if (!/^[uz][a-zA-Z0-9_-]{1,22000}$/.test(code)) throw new Error('Invalid letter link.');
   const bytes = fromBase64(code.slice(1));
   if (code[0] === 'u') {
     if (bytes.length > MAX_BYTES) throw new Error('Letter data is too large.');
@@ -694,6 +754,69 @@ async function decodeLetter(code) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
   return JSON.parse(await readLimited(stream));
 }
+
+
+const skinBase = { palette: 'original', background: 'desk', ground: '#e1e8dc', accent: '#385549', image: '' };
+
+const skinPalettes = [
+  { id: 'original', label: '原木工位', ground: '#e1e8dc', accent: '#385549' },
+  { id: 'rose', label: '晒干的玫瑰', ground: '#ecd8d6', accent: '#8a4956' },
+  { id: 'blue', label: '雾蓝窗边', ground: '#dce7ee', accent: '#345d71' },
+  { id: 'yellow', label: '黄油信笺', ground: '#f4e8c4', accent: '#775838' },
+  { id: 'night', label: '蓝紫夜色', ground: '#c5c3e2', accent: '#4a426c' },
+  { id: 'custom', label: '自定义', ground: skinBase.ground, accent: skinBase.accent }
+];
+
+const skinBackgrounds = [
+  { id: 'desk', label: '纸纹' }, { id: 'solid', label: '纯色' }, { id: 'grid', label: '格线' },
+  { id: 'dotted', label: '圆点' }, { id: 'linen', label: '细织纹' }, { id: 'lace', label: '奶油蕾丝' },
+  { id: 'image', label: '自己的图片' }
+];
+
+const palettesById = new Map(skinPalettes.map(palette => [palette.id, palette]));
+const backgroundIds = new Set(skinBackgrounds.map(background => background.id));
+
+function skinImageUrl(value) {
+  try {
+    if (typeof value !== 'string' || value.length > 650) return '';
+    const url = new URL(value.trim());
+    if (url.protocol === 'https:' && !url.username && !url.password && url.href.length <= 650) return url.href;
+  } catch {}
+  return '';
+}
+
+function skinHex(value, fallback) {
+  return typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value) ? value.toLowerCase() : fallback;
+}
+
+function normalizeSkin(value) {
+  return {
+    palette: palettesById.has(value?.palette) ? value.palette : skinBase.palette,
+    background: backgroundIds.has(value?.background) ? value.background : skinBase.background,
+    ground: skinHex(value?.ground, skinBase.ground),
+    accent: skinHex(value?.accent, skinBase.accent),
+    image: skinImageUrl(value?.image)
+  };
+}
+
+function foregroundFor(hex) {
+  const [r, g, b] = [1, 3, 5].map(index => {
+    const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * r + .7152 * g + .0722 * b > .179 ? '#090c0a' : '#ffffff';
+}
+
+function applySkin(root, scene, skin) {
+  const colors = skin.palette === 'custom' ? skin : palettesById.get(skin.palette);
+  const photo = skin.background === 'image' && skin.image;
+  root.style.setProperty('--skin-ground', colors.ground);
+  root.style.setProperty('--skin-accent', colors.accent);
+  root.style.setProperty('--skin-foreground', foregroundFor(colors.accent));
+  scene.dataset.background = skin.background === 'image' && !photo ? 'solid' : skin.background;
+  scene.style.setProperty('--skin-image', photo ? 'url(' + JSON.stringify(photo) + ')' : 'none');
+}
+
 
 
 
@@ -733,6 +856,7 @@ function normalizeDraft(value) {
       layout: templates.has(value?.paper?.layout) ? value.paper.layout : defaults.paper.layout,
       font: lettering.has(value?.paper?.font) ? value.paper.font : defaults.paper.font
     },
+    skin: normalizeSkin(value?.skin),
     to: cleanText(value?.to, 35),
     from: cleanText(value?.from, 35),
     body: cleanText(value?.body, 1800)
@@ -851,9 +975,11 @@ function render() {
   frame = 0;
   const envelope = activePanel === 'envelope';
   const writing = activePanel === 'write';
+  const styling = activePanel === 'skin';
   const surface = activeSurface();
-  $('appearance').hidden = writing;
+  $('appearance').hidden = writing || styling;
   $('writing').hidden = !writing;
+  $('skin-settings').hidden = !styling;
   $('paper-options').hidden = envelope;
   $('studio-envelope').hidden = !envelope;
   $('studio-paper').hidden = envelope;
@@ -870,6 +996,16 @@ function render() {
   setPressed($('layouts'), draft.paper.layout);
   setPressed($('fonts'), draft.paper.font);
   setPressed($('colors'), surface.color);
+  setPressed($('skin-palettes'), draft.skin.palette);
+  setPressed($('skin-backgrounds'), draft.skin.background);
+  $('custom-skin').hidden = draft.skin.palette !== 'custom';
+  $('skin-image-form').hidden = draft.skin.background !== 'image';
+  $('skin-ground').value = draft.skin.ground;
+  $('skin-accent').value = draft.skin.accent;
+  const customSample = $('skin-palettes').querySelector('[data-option="custom"] .palette-sample');
+  customSample.style.setProperty('--palette-ground', draft.skin.ground);
+  customSample.style.setProperty('--palette-accent', draft.skin.accent);
+  applySkin($('studio'), $('preview-board'), draft.skin);
   $('scale').value = surface.scale;
   $('scale').disabled = surface.pattern === 'solid';
   $('scale-value').textContent = surface.pattern === 'solid' ? '—' : surface.scale + '%';
@@ -934,6 +1070,73 @@ for (const color of baseColors) {
   button.title = color.label;
   button.setAttribute('aria-label', color.label);
 }
+for (const palette of skinPalettes) {
+  const button = addButton($('skin-palettes'), palette.id, '', 'skin-option', () => {
+    draft.skin.palette = palette.id;
+    commit();
+  });
+  const sample = document.createElement('span');
+  sample.className = 'skin-sample palette-sample';
+  sample.style.setProperty('--palette-ground', palette.ground);
+  sample.style.setProperty('--palette-accent', palette.accent);
+  sample.setAttribute('aria-hidden', 'true');
+  button.append(sample, palette.label);
+}
+for (const background of skinBackgrounds) {
+  const button = addButton($('skin-backgrounds'), background.id, '', 'skin-option', () => {
+    draft.skin.background = background.id;
+    $('skin-image-status').textContent = '';
+    commit();
+  });
+  const sample = document.createElement('span');
+  sample.className = 'skin-sample scene';
+  sample.dataset.background = background.id;
+  sample.setAttribute('aria-hidden', 'true');
+  button.append(sample, background.label);
+}
+for (const key of ['ground', 'accent']) {
+  $('skin-' + key).addEventListener('input', event => {
+    draft.skin[key] = event.target.value;
+    commit();
+  });
+}
+$('skin-image-url').value = draft.skin.image;
+$('skin-image-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const input = $('skin-image-url');
+  const status = $('skin-image-status');
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  const entered = input.value.trim();
+  const image = skinImageUrl(entered);
+  if (entered && !image) {
+    status.textContent = '请输入有效的 HTTPS 图片网址。';
+    return;
+  }
+  if (image) {
+    const preview = new Image();
+    preview.referrerPolicy = 'no-referrer';
+    preview.src = image;
+    submit.disabled = true;
+    status.textContent = '正在载入图片…';
+    let timer;
+    try {
+      await Promise.race([
+        preview.decode(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Image load timed out.')), 10000); })
+      ]);
+    } catch {
+      status.textContent = '这张图片没能打开。请检查网址，或换一张公开可访问的图片。';
+      return;
+    } finally {
+      clearTimeout(timer);
+      submit.disabled = false;
+    }
+  }
+  draft.skin.image = image;
+  if (input.value.trim() === entered) input.value = image;
+  status.textContent = image ? '已应用背景图片。' : '已清除背景图片。';
+  commit();
+});
 $('scale').addEventListener('input', event => chooseSurface('scale', event.target.valueAsNumber));
 for (const field of ['to', 'body', 'from']) {
   $(field).value = draft[field];
@@ -946,6 +1149,7 @@ $('writing').addEventListener('submit', event => event.preventDefault());
 
 function openReader(letter, preview) {
   readerLetter = letter;
+  applySkin($('reader'), $('reader'), letter.skin);
   $('studio').hidden = true;
   $('reader').hidden = false;
   $('return-to-edit').hidden = !preview;
@@ -990,7 +1194,8 @@ $('share').addEventListener('click', async () => {
   }
   $('share').disabled = true;
   try {
-    const payload = await encodeLetter({ version: 1, ...draft });
+    const skin = { ...draft.skin, image: draft.skin.background === 'image' ? draft.skin.image : '' };
+    const payload = await encodeLetter({ version: 1, ...draft, skin });
     const url = new URL(location.href);
     url.hash = 'letter=' + payload;
     $('share-url').value = url.href;
@@ -1049,7 +1254,7 @@ if (location.hash.startsWith('#letter=')) {
           <h2 id="preview-title">信纸预览</h2>
           <span id="preview-caption"></span>
         </div>
-        <div class="preview-board">
+        <div id="preview-board" class="preview-board scene" data-background="desk">
           <canvas id="studio-envelope" width="1000" height="620" role="img" aria-label="信封预览" hidden></canvas>
           <div id="studio-paper" class="paper-slot"></div>
         </div>
@@ -1059,6 +1264,7 @@ if (location.hash.startsWith('#letter=')) {
           <button type="button" data-panel="envelope">信封</button>
           <button type="button" data-panel="paper">信纸</button>
           <button type="button" data-panel="write">写信</button>
+          <button type="button" data-panel="skin">皮肤</button>
         </nav>
         <div id="appearance">
           <section id="paper-options" aria-label="信纸设置">
@@ -1081,11 +1287,27 @@ if (location.hash.startsWith('#letter=')) {
           <output id="letter-length" for="body"></output>
           <label>署名<input id="from" type="text" maxlength="35" autocomplete="off"></label>
         </form>
+        <div id="skin-settings" hidden>
+          <h2>皮肤配色</h2>
+          <div id="skin-palettes" class="skin-palette-list"></div>
+          <div id="custom-skin" class="custom-skin" hidden>
+            <label for="skin-ground">背景底色 <input id="skin-ground" type="color"></label>
+            <label for="skin-accent">强调色 <input id="skin-accent" type="color"></label>
+          </div>
+          <h2>背景图案</h2>
+          <div id="skin-backgrounds" class="skin-background-list"></div>
+          <form id="skin-image-form" class="skin-image-form" hidden>
+            <label for="skin-image-url">背景图片网址</label>
+            <input id="skin-image-url" type="url" placeholder="https://…" maxlength="650" autocomplete="off">
+            <button type="submit" class="quiet">应用图片</button>
+            <p id="skin-image-status" role="status"></p>
+          </form>
+        </div>
       </section>
     </main>
     <p id="studio-status" class="status" role="status"></p>
   </div>
-  <main id="reader" class="reader" hidden>
+  <main id="reader" class="reader scene" data-background="desk" hidden>
     <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
     <section id="sealed" class="sealed">
       <button id="open-letter" type="button">

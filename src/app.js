@@ -1,6 +1,7 @@
 import { loadTextures, paintSwatch, renderArtwork } from './designs.js';
 import { patterns, patternCategories, layouts, fonts, baseColors } from './catalog.js';
 import { encodeLetter, decodeLetter } from './sharing.js';
+import { skinPalettes, skinBackgrounds, skinImageUrl, normalizeSkin, applySkin } from './skins.js';
 
 const $ = id => document.getElementById(id);
 const draftKey = 'pattern-post.draft.v1';
@@ -36,6 +37,7 @@ function normalizeDraft(value) {
       layout: templates.has(value?.paper?.layout) ? value.paper.layout : defaults.paper.layout,
       font: lettering.has(value?.paper?.font) ? value.paper.font : defaults.paper.font
     },
+    skin: normalizeSkin(value?.skin),
     to: cleanText(value?.to, 35),
     from: cleanText(value?.from, 35),
     body: cleanText(value?.body, 1800)
@@ -154,9 +156,11 @@ function render() {
   frame = 0;
   const envelope = activePanel === 'envelope';
   const writing = activePanel === 'write';
+  const styling = activePanel === 'skin';
   const surface = activeSurface();
-  $('appearance').hidden = writing;
+  $('appearance').hidden = writing || styling;
   $('writing').hidden = !writing;
+  $('skin-settings').hidden = !styling;
   $('paper-options').hidden = envelope;
   $('studio-envelope').hidden = !envelope;
   $('studio-paper').hidden = envelope;
@@ -173,6 +177,16 @@ function render() {
   setPressed($('layouts'), draft.paper.layout);
   setPressed($('fonts'), draft.paper.font);
   setPressed($('colors'), surface.color);
+  setPressed($('skin-palettes'), draft.skin.palette);
+  setPressed($('skin-backgrounds'), draft.skin.background);
+  $('custom-skin').hidden = draft.skin.palette !== 'custom';
+  $('skin-image-form').hidden = draft.skin.background !== 'image';
+  $('skin-ground').value = draft.skin.ground;
+  $('skin-accent').value = draft.skin.accent;
+  const customSample = $('skin-palettes').querySelector('[data-option="custom"] .palette-sample');
+  customSample.style.setProperty('--palette-ground', draft.skin.ground);
+  customSample.style.setProperty('--palette-accent', draft.skin.accent);
+  applySkin($('studio'), $('preview-board'), draft.skin);
   $('scale').value = surface.scale;
   $('scale').disabled = surface.pattern === 'solid';
   $('scale-value').textContent = surface.pattern === 'solid' ? '—' : surface.scale + '%';
@@ -237,6 +251,73 @@ for (const color of baseColors) {
   button.title = color.label;
   button.setAttribute('aria-label', color.label);
 }
+for (const palette of skinPalettes) {
+  const button = addButton($('skin-palettes'), palette.id, '', 'skin-option', () => {
+    draft.skin.palette = palette.id;
+    commit();
+  });
+  const sample = document.createElement('span');
+  sample.className = 'skin-sample palette-sample';
+  sample.style.setProperty('--palette-ground', palette.ground);
+  sample.style.setProperty('--palette-accent', palette.accent);
+  sample.setAttribute('aria-hidden', 'true');
+  button.append(sample, palette.label);
+}
+for (const background of skinBackgrounds) {
+  const button = addButton($('skin-backgrounds'), background.id, '', 'skin-option', () => {
+    draft.skin.background = background.id;
+    $('skin-image-status').textContent = '';
+    commit();
+  });
+  const sample = document.createElement('span');
+  sample.className = 'skin-sample scene';
+  sample.dataset.background = background.id;
+  sample.setAttribute('aria-hidden', 'true');
+  button.append(sample, background.label);
+}
+for (const key of ['ground', 'accent']) {
+  $('skin-' + key).addEventListener('input', event => {
+    draft.skin[key] = event.target.value;
+    commit();
+  });
+}
+$('skin-image-url').value = draft.skin.image;
+$('skin-image-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const input = $('skin-image-url');
+  const status = $('skin-image-status');
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  const entered = input.value.trim();
+  const image = skinImageUrl(entered);
+  if (entered && !image) {
+    status.textContent = '请输入有效的 HTTPS 图片网址。';
+    return;
+  }
+  if (image) {
+    const preview = new Image();
+    preview.referrerPolicy = 'no-referrer';
+    preview.src = image;
+    submit.disabled = true;
+    status.textContent = '正在载入图片…';
+    let timer;
+    try {
+      await Promise.race([
+        preview.decode(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Image load timed out.')), 10000); })
+      ]);
+    } catch {
+      status.textContent = '这张图片没能打开。请检查网址，或换一张公开可访问的图片。';
+      return;
+    } finally {
+      clearTimeout(timer);
+      submit.disabled = false;
+    }
+  }
+  draft.skin.image = image;
+  if (input.value.trim() === entered) input.value = image;
+  status.textContent = image ? '已应用背景图片。' : '已清除背景图片。';
+  commit();
+});
 $('scale').addEventListener('input', event => chooseSurface('scale', event.target.valueAsNumber));
 for (const field of ['to', 'body', 'from']) {
   $(field).value = draft[field];
@@ -249,6 +330,7 @@ $('writing').addEventListener('submit', event => event.preventDefault());
 
 function openReader(letter, preview) {
   readerLetter = letter;
+  applySkin($('reader'), $('reader'), letter.skin);
   $('studio').hidden = true;
   $('reader').hidden = false;
   $('return-to-edit').hidden = !preview;
@@ -293,7 +375,8 @@ $('share').addEventListener('click', async () => {
   }
   $('share').disabled = true;
   try {
-    const payload = await encodeLetter({ version: 1, ...draft });
+    const skin = { ...draft.skin, image: draft.skin.background === 'image' ? draft.skin.image : '' };
+    const payload = await encodeLetter({ version: 1, ...draft, skin });
     const url = new URL(location.href);
     url.hash = 'letter=' + payload;
     $('share-url').value = url.href;

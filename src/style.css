@@ -18,6 +18,12 @@
 }
 *, *::after, *::before { box-sizing: border-box; }
 body { margin: 0; }
+#studio, .reader { --green: var(--skin-accent, #385549); }
+#studio {
+  --shelf: color-mix(in srgb, var(--skin-ground, #e1e8dc) 18%, #fbf8ef);
+  min-height: 100vh;
+  background-color: var(--shelf);
+}
 [hidden] { display: none !important; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -42,8 +48,8 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
   border-radius: 4px; color: inherit; text-decoration: none;
   background: #faf6ed; white-space: nowrap; font-size: 14px;
 }
-.primary { background: var(--green); border-color: var(--green); color: #fffdf4; }
-.primary:hover { background: #2e473d; }
+.primary { background: var(--green); border-color: var(--green); color: var(--skin-foreground, #fffdf4); }
+.primary:hover { filter: brightness(.93); }
 .quiet:hover { border-color: var(--green); }
 .desk {
   margin: auto; max-width: 1540px; padding: 25px clamp(14px, 4vw, 54px) 28px;
@@ -56,9 +62,37 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 .preview-board {
   position: relative; isolation: isolate; display: grid; place-items: center;
   padding: clamp(19px, 5vw, 56px); min-height: min(650px, 77vh);
-  background: radial-gradient(ellipse at 50% 32%, #ecebe0 18%, transparent 74%),
-      repeating-linear-gradient(98deg, #4b615009 0 1px, transparent 2px 5px), #e1e8dc;
   border: 1px solid #adb7a9; border-radius: 5px;
+}
+.scene { background-color: var(--skin-ground, #e1e8dc); }
+.scene[data-background="desk"] {
+  background-image: radial-gradient(ellipse at 50% 32%, #fffdf340 18%, transparent 74%),
+    repeating-linear-gradient(98deg, #42564812 0 1px, transparent 2px 5px);
+}
+.scene[data-background="grid"] {
+  background-image: linear-gradient(#3f51483b 1px, transparent 1px), linear-gradient(90deg, #3f51483b 1px, transparent 1px);
+  background-position: center;
+  background-size: 25px 25px;
+}
+.scene[data-background="dotted"] {
+  background-image: radial-gradient(circle, #6c53486b 1.15px, transparent 1.6px);
+  background-position: center;
+  background-size: 17px 17px;
+}
+.scene[data-background="linen"] {
+  background-image: repeating-linear-gradient(0deg, #fff9 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #4e493124 0 1px, transparent 1px 3px);
+}
+.scene[data-background="lace"] {
+  background-image: linear-gradient(color-mix(in srgb, var(--skin-ground, #e1e8dc) 43%, transparent),
+      color-mix(in srgb, var(--skin-ground, #e1e8dc) 43%, transparent)), url('./assets/butter-woven-lace.jpg');
+  background-size: auto, 420px auto;
+}
+.scene[data-background="image"] {
+  background-image: linear-gradient(#fff9e61f, #fff9e61f), var(--skin-image, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 .preview-board::after { content: ""; position: absolute; inset: 11px; border: 1px dashed #94a08e; z-index: -1; pointer-events: none; }
 .preview-board canvas, .sealed canvas { max-width: 100%; width: 100%; height: auto; display: block; }
@@ -104,7 +138,7 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 .letter-from { margin-top: 20px; text-align: end; white-space: pre-wrap; }
 .empty-copy { color: #606b58; }
 .editor { min-width: 0; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; padding: 3px; margin-bottom: 16px; background: #e9e4d7; border-radius: 5px; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; padding: 3px; margin-bottom: 16px; background: #e9e4d7; border-radius: 5px; }
 .steps button { padding: 8px; border: 1px solid transparent; background: transparent; font-size: 15px; }
 .steps button[aria-pressed="true"] { background: var(--shelf); border-color: var(--line); border-radius: 3px; }
 .editor h2 { margin: 15px 0 7px; }
@@ -127,6 +161,28 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 .colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .color-choice { width: 29px; height: 29px; border: 1px solid #8f8576; border-radius: 50%; background: var(--color); }
 .color-choice[aria-pressed="true"] { outline: 2px solid var(--green); outline-offset: 2px; }
+#skin-settings h2:first-child { margin-top: 0; }
+.skin-palette-list, .skin-background-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.skin-option {
+  display: grid; align-content: start; gap: 4px; padding: 4px 4px 5px;
+  border: 1px solid var(--line); border-radius: 3px; background: #fcf8ef;
+  text-align: start; font-size: 14px; overflow-wrap: anywhere;
+}
+.skin-option:hover { border-color: var(--green); }
+.skin-option[aria-pressed="true"] { border-color: #3f6150; box-shadow: inset 0 0 0 1px #3f6150; background: #e9eddf; }
+.skin-sample { display: block; border: 1px solid #a3947d64; border-radius: 2px; height: 38px; }
+.palette-sample { background-image: linear-gradient(140deg, var(--palette-ground) 70%, var(--palette-accent) 70%); }
+.skin-sample[data-background="lace"] { background-size: auto, 160px auto; }
+.skin-sample[data-background="image"] {
+  background-image: linear-gradient(150deg, #b3b9a5 42%, #e0ceb5 43% 59%, #788e7e 60%);
+}
+.custom-skin { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+.custom-skin label { display: flex; gap: 5px; align-items: center; justify-content: space-between; min-width: 0; font-size: 14px; }
+.custom-skin input { flex: none; width: 43px; height: 35px; padding: 2px; border: 1px solid var(--line); background: #fffbf4; }
+.skin-image-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; margin-top: 12px; }
+.skin-image-form label, #skin-image-status { grid-column: 1 / -1; font-size: 14px; }
+.skin-image-form input { width: 100%; min-width: 0; padding: 7px; border: 1px solid #a9a292; border-radius: 3px; background: #fffcf2; }
+#skin-image-status { color: var(--muted); }
 .scale { display: flex; align-items: center; justify-content: space-between; margin: 15px 0 4px; font-size: 14px; }
 #scale { width: 100%; accent-color: var(--green); margin: 0; }
 #writing { display: grid; gap: 12px; }
@@ -135,14 +191,17 @@ h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-spa
 #writing textarea { min-height: 150px; resize: vertical; font-size: 16px; }
 #letter-length { color: var(--muted); font-size: 13px; text-align: end; margin-top: -8px; }
 .status { padding-inline: 16px; text-align: center; color: #814738; }
-.reader { min-height: 100vh; background: #e5e9de; }
+.reader { min-height: 100vh; }
 .reader-top, .reader-actions { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px 15px; }
+.reader-top { background-color: color-mix(in srgb, var(--skin-ground, #e1e8dc) 26%, #fffdf3); }
 .reader-top strong { font: 21px "Songti SC", SimSun, serif; }
 .sealed { display: grid; place-items: center; min-height: min(610px, 82svh); }
 .sealed button { width: min(92%, 720px); border: 0; background: transparent; display: grid; justify-items: center; gap: 5px; }
-.sealed button strong { background: var(--green); color: #fff9ec; border-radius: 4px; padding: 8px 15px; font-size: 15px; }
+.sealed button strong { background: var(--green); color: var(--skin-foreground, #fff9ec); border-radius: 4px; padding: 8px 15px; font-size: 15px; }
+#delivery-caption:not(:empty) { background-color: #fffcf2e8; border-radius: 3px; padding: 2px 8px; }
 .opened { padding: 12px 13px 38px; display: grid; justify-items: center; gap: 14px; }
 .opened .paper-slot { width: min(100%, 610px); }
+.opened .paper:focus-visible { outline: 2px solid #6c7f70; outline-offset: 3px; }
 .opened:not([hidden]) .paper { animation: unfold .45s ease-out both; }
 @keyframes unfold { from { opacity: 0; translate: 0 17px; } to { opacity: 1; translate: 0 0; } }
 #invalid-link { text-align: center; padding: 45px 20px; }

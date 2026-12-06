@@ -1,4 +1,4 @@
-const MAX_BYTES = 12000;
+const MAX_BYTES = 16000;
 
 function toBase64(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '');
@@ -41,7 +41,7 @@ export async function encodeLetter(draft) {
 }
 
 export async function decodeLetter(code) {
-  if (!/^[uz][a-zA-Z0-9_-]{1,16000}$/.test(code)) throw new Error('Invalid letter link.');
+  if (!/^[uz][a-zA-Z0-9_-]{1,22000}$/.test(code)) throw new Error('Invalid letter link.');
   const bytes = fromBase64(code.slice(1));
   if (code[0] === 'u') {
     if (bytes.length > MAX_BYTES) throw new Error('Letter data is too large.');

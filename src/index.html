@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f8f4ea">
   <title>花色邮局</title>
   <link rel="stylesheet" href="./style.css">
@@ -24,7 +25,7 @@
           <h2 id="preview-title">信纸预览</h2>
           <span id="preview-caption"></span>
         </div>
-        <div class="preview-board">
+        <div id="preview-board" class="preview-board scene" data-background="desk">
           <canvas id="studio-envelope" width="1000" height="620" role="img" aria-label="信封预览" hidden></canvas>
           <div id="studio-paper" class="paper-slot"></div>
         </div>
@@ -34,6 +35,7 @@
           <button type="button" data-panel="envelope">信封</button>
           <button type="button" data-panel="paper">信纸</button>
           <button type="button" data-panel="write">写信</button>
+          <button type="button" data-panel="skin">皮肤</button>
         </nav>
         <div id="appearance">
           <section id="paper-options" aria-label="信纸设置">
@@ -56,11 +58,27 @@
           <output id="letter-length" for="body"></output>
           <label>署名<input id="from" type="text" maxlength="35" autocomplete="off"></label>
         </form>
+        <div id="skin-settings" hidden>
+          <h2>皮肤配色</h2>
+          <div id="skin-palettes" class="skin-palette-list"></div>
+          <div id="custom-skin" class="custom-skin" hidden>
+            <label for="skin-ground">背景底色 <input id="skin-ground" type="color"></label>
+            <label for="skin-accent">强调色 <input id="skin-accent" type="color"></label>
+          </div>
+          <h2>背景图案</h2>
+          <div id="skin-backgrounds" class="skin-background-list"></div>
+          <form id="skin-image-form" class="skin-image-form" hidden>
+            <label for="skin-image-url">背景图片网址</label>
+            <input id="skin-image-url" type="url" placeholder="https://…" maxlength="650" autocomplete="off">
+            <button type="submit" class="quiet">应用图片</button>
+            <p id="skin-image-status" role="status"></p>
+          </form>
+        </div>
       </section>
     </main>
     <p id="studio-status" class="status" role="status"></p>
   </div>
-  <main id="reader" class="reader" hidden>
+  <main id="reader" class="reader scene" data-background="desk" hidden>
     <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
     <section id="sealed" class="sealed">
       <button id="open-letter" type="button">
