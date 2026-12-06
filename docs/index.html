@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f8f4ea">
+  <title>花色邮局</title>
+  <style>
+@font-face { font-family: Post Serif; src: url('./assets/fonts/serif.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Post Sans; src: url('./assets/fonts/sans.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Post Brush; src: url('./assets/fonts/ink.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Post Playful; src: url('./assets/fonts/playful.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Post Soft Serif; src: url('./assets/fonts/soft.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --ink: #29342c;
+  --muted: #546053;
+  --shelf: #f8f4ea;
+  --line: #d8ccba;
+  --green: #385549;
+  --rust: #92564e;
+  font: 16px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--shelf);
+  color: var(--ink);
+}
+*, *::after, *::before { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #35594b; outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 15px; line-height: 1.4; }
+.mast {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; min-height: 79px; padding: 12px clamp(14px, 4vw, 54px);
+  border-bottom: 1px solid var(--line);
+}
+.brand, .mast-actions { display: flex; align-items: center; gap: 9px; }
+.brand span {
+  display: grid; place-items: center; border: 1px dashed #9e786b;
+  color: var(--rust); background: #eddfd4; width: 33px; height: 37px;
+  transform: rotate(-7deg); flex: none;
+}
+h1 { font: 400 clamp(24px, 4vw, 39px)/1.15 "Songti SC", SimSun, serif; white-space: nowrap; letter-spacing: .055em; }
+.primary, .quiet {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 7px 13px; border: 1px solid var(--line);
+  border-radius: 4px; color: inherit; text-decoration: none;
+  background: #faf6ed; white-space: nowrap; font-size: 14px;
+}
+.primary { background: var(--green); border-color: var(--green); color: #fffdf4; }
+.primary:hover { background: #2e473d; }
+.quiet:hover { border-color: var(--green); }
+.desk {
+  margin: auto; max-width: 1540px; padding: 25px clamp(14px, 4vw, 54px) 28px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 366px); gap: clamp(17px, 3vw, 43px);
+  align-items: start;
+}
+.preview { position: sticky; top: 16px; min-width: 0; }
+.preview-heading { display: flex; gap: 9px; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+.preview-heading span { color: var(--muted); font-size: 13px; text-align: end; }
+.preview-board {
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  padding: clamp(19px, 5vw, 56px); min-height: min(650px, 77vh);
+  background: radial-gradient(ellipse at 50% 32%, #ecebe0 18%, transparent 74%),
+      repeating-linear-gradient(98deg, #4b615009 0 1px, transparent 2px 5px), #e1e8dc;
+  border: 1px solid #adb7a9; border-radius: 5px;
+}
+.preview-board::after { content: ""; position: absolute; inset: 11px; border: 1px dashed #94a08e; z-index: -1; pointer-events: none; }
+.preview-board canvas, .sealed canvas { max-width: 100%; width: 100%; height: auto; display: block; }
+.preview-board canvas { margin-block: auto; }
+.paper-slot { width: min(100%, 540px); }
+.paper {
+  --body-leading: 2rem;
+  --paper-pad: clamp(18px, 4vw, 34px);
+  display: flex; flex-direction: column; position: relative; margin: 0;
+  min-height: 410px; padding: 9px;
+  background-color: var(--ground);
+  background-image: var(--pattern);
+  background-size: var(--tile-size);
+  border: 1px solid #695f4d66;
+  box-shadow: 0 14px 31px #45422d2a, 2px 3px 0 #6e6a5330;
+}
+.paper[data-layout="frame"] { padding: 24px; }
+.paper[data-layout="airmail"] {
+  padding: 10px;
+}
+.paper[data-layout="airmail"]::before, .paper[data-layout="airmail"]::after {
+  content: ""; position: absolute; inset-inline: 0; height: 5px;
+  background: repeating-linear-gradient(130deg, #a75259 0 12px, #f8f1e2 12px 24px, #466b85 24px 36px, #f8f1e2 36px 48px);
+}
+.paper[data-layout="airmail"]::before { top: 0; }
+.paper[data-layout="airmail"]::after { bottom: 0; }
+.paper[data-layout="postcard"] { min-height: 320px; padding: 12px; }
+.paper[data-layout="folded"] { transform: rotate(-.5deg); }
+.preview-board .paper { max-height: min(548px, 66vh); overflow: auto; }
+.paper-inner {
+  position: relative; flex: 1; margin: 0;
+  padding: var(--paper-pad); overflow-wrap: anywhere;
+  color: #29372e; background: var(--writing-ground);
+  font-family: var(--letter-font), "Post Serif", "Noto Serif CJK SC", SimSun, serif;
+}
+.paper[data-layout="frame"] .paper-inner { outline: 1px solid #7b785973; outline-offset: -5px; }
+.paper[data-layout="postcard"] .paper-inner { border-right: 2rem double #8a75623d; }
+.paper[data-layout="folded"] .paper-inner { background: linear-gradient(180deg, transparent 48%, #806b3a16 50%, #fffdf24c 50.6%, transparent 52%), var(--writing-ground); }
+.letter-to { margin-bottom: 16px; }
+.letter-body { min-height: 7rem; white-space: pre-wrap; line-height: var(--body-leading); font-size: clamp(16px, 2vw, 18px); }
+.paper[data-layout="ruled"] .letter-body { background: repeating-linear-gradient(transparent 0 calc(var(--body-leading) - 1px), #665b4440 calc(var(--body-leading) - 1px) var(--body-leading)); }
+.paper[data-layout="dotted"] .letter-body { background: radial-gradient(circle, #77644645 1px, transparent 1.3px) 0 0 / 16px 16px; }
+.letter-from { margin-top: 20px; text-align: end; white-space: pre-wrap; }
+.empty-copy { color: #606b58; }
+.editor { min-width: 0; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; padding: 3px; margin-bottom: 16px; background: #e9e4d7; border-radius: 5px; }
+.steps button { padding: 8px; border: 1px solid transparent; background: transparent; font-size: 15px; }
+.steps button[aria-pressed="true"] { background: var(--shelf); border-color: var(--line); border-radius: 3px; }
+.editor h2 { margin: 15px 0 7px; }
+.editor #paper-options h2:first-child { margin-top: 0; }
+.choices, .categories { display: flex; flex-wrap: wrap; gap: 5px; }
+.choice, .category, .font-choice, .pattern-choice {
+  min-width: 0; border: 1px solid var(--line); border-radius: 3px;
+  background: #fcf8ef; font-size: 14px; text-align: start;
+}
+.choice, .category { padding: 6px 8px; }
+:is(.choice,.category,.font-choice,.pattern-choice)[aria-pressed="true"] { border-color: var(--green); background: #e3e9db; box-shadow: inset 0 0 0 1px var(--green); }
+.font-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.font-choice { display: grid; padding: 4px 6px; line-height: 1.4; }
+.font-choice strong { font: 19px/1.3 var(--sample-font), serif; white-space: nowrap; }
+.font-choice small { color: var(--muted); font-size: 12px; }
+.pattern-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.pattern-choice { display: grid; overflow: hidden; padding: 3px; gap: 2px; }
+.pattern-choice canvas { width: 100%; height: 38px; display: block; object-fit: cover; }
+.pattern-choice span { padding: 1px 3px; }
+.colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-choice { width: 29px; height: 29px; border: 1px solid #8f8576; border-radius: 50%; background: var(--color); }
+.color-choice[aria-pressed="true"] { outline: 2px solid var(--green); outline-offset: 2px; }
+.scale { display: flex; align-items: center; justify-content: space-between; margin: 15px 0 4px; font-size: 14px; }
+#scale { width: 100%; accent-color: var(--green); margin: 0; }
+#writing { display: grid; gap: 12px; }
+#writing label { display: grid; gap: 5px; font-size: 15px; }
+#writing input, #writing textarea, #share-url { width: 100%; padding: 9px; border: 1px solid #a9a292; border-radius: 3px; background: #fffcf2; }
+#writing textarea { min-height: 150px; resize: vertical; font-size: 16px; }
+#letter-length { color: var(--muted); font-size: 13px; text-align: end; margin-top: -8px; }
+.status { padding-inline: 16px; text-align: center; color: #814738; }
+.reader { min-height: 100vh; background: #e5e9de; }
+.reader-top, .reader-actions { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px 15px; }
+.reader-top strong { font: 21px "Songti SC", SimSun, serif; }
+.sealed { display: grid; place-items: center; min-height: min(610px, 82svh); }
+.sealed button { width: min(92%, 720px); border: 0; background: transparent; display: grid; justify-items: center; gap: 5px; }
+.sealed button strong { background: var(--green); color: #fff9ec; border-radius: 4px; padding: 8px 15px; font-size: 15px; }
+.opened { padding: 12px 13px 38px; display: grid; justify-items: center; gap: 14px; }
+.opened .paper-slot { width: min(100%, 610px); }
+.opened:not([hidden]) .paper { animation: unfold .45s ease-out both; }
+@keyframes unfold { from { opacity: 0; translate: 0 17px; } to { opacity: 1; translate: 0 0; } }
+#invalid-link { text-align: center; padding: 45px 20px; }
+dialog { width: min(450px, 95vw); border: 1px solid var(--line); border-radius: 5px; background: var(--shelf); color: var(--ink); padding: 19px; }
+dialog::backdrop { background: #25372b66; }
+dialog form { display: grid; gap: 11px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+#copy-status { min-height: 19px; font-size: 13px; color: var(--muted); }
+@media (max-width: 740px) {
+  .mast { min-height: 65px; }
+  .brand span { width: 25px; height: 30px; }
+  .mast-actions { gap: 5px; }
+  .mast .quiet, .mast .primary { min-height: 36px; padding-inline: 7px; }
+  .desk { display: flex; flex-direction: column; padding-top: 12px; gap: 16px; }
+  .preview, .editor { width: 100%; }
+  .preview { position: static; }
+  .preview-board { min-height: 290px; padding: 17px; }
+  .preview-board .paper { min-height: 290px; max-height: 410px; overflow: auto; }
+  .preview-board .paper-inner { --paper-pad: 14px; }
+  .preview-board .paper[data-layout="frame"] { padding: 17px; }
+  .steps { position: sticky; top: 0; z-index: 1; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+</style>
+  <script type="module">
+const WIDTH = 1000;
+const HEIGHT = 780;
+
+const artworkTemplates = [
+  { id: 'envelope', label: '信封', crop: [113, 157, 774, 478] },
+  { id: 'stationery', label: '信纸', crop: [238, 49, 524, 682] },
+  { id: 'scarf', label: '围巾', crop: [77, 180, 846, 420] },
+  { id: 'skirt', label: '裙子', crop: [181, 71, 638, 663] }
+];
+
+const patterns = [
+  { id: 'garden', label: '小花枝', ground: '#ecdace', size: [165, 148], draw: garden },
+  { id: 'paper-lace', label: '粉底纸蕾丝', ground: '#f2d3d9', size: [440, 147], image: './assets/rose-paper-lace.jpg' },
+  { id: 'woven-lace', label: '奶油黄织花', ground: '#f4e8b9', size: [370, 208], image: './assets/butter-woven-lace.jpg' },
+  { id: 'gingham', label: '莓果格纹', ground: '#faecdf', size: [66, 66], draw: gingham },
+  { id: 'stars', label: '星星', ground: '#dfdbeb', size: [130, 113], draw: stars },
+  { id: 'stripes', label: '细条纹', ground: '#e5ebd9', size: [42, 42], draw: stripes },
+  { id: 'dots', label: '小圆点', ground: '#e6ebee', size: [72, 68], draw: dots },
+  { id: 'solid', label: '纯色', ground: '#ead8c9' }
+];
+
+function makeCanvas(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+function flower(ctx, x, y, size, petal) {
+  ctx.save();
+  ctx.translate(x, y);
+  for (let petalIndex = 0; petalIndex < 5; petalIndex++) {
+    ctx.rotate(2 * Math.PI / 5);
+    ctx.beginPath();
+    ctx.ellipse(size * .52, 0, size * .54, size * .31, 0, 0, 2 * Math.PI);
+    ctx.fillStyle = petal;
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, size * .25, 0, 2 * Math.PI);
+  ctx.fillStyle = '#d0a66b';
+  ctx.fill();
+  ctx.restore();
+}
+
+function sprig(ctx, x, y, angle, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = '#677956';
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.stroke(new Path2D('M 0 42 C 4 26, 14 10, 3 -8 M 9 20 Q 20 13 29 8 M 6 31 Q -7 27 -17 19'));
+  ctx.fillStyle = '#8b9b72';
+  ctx.fill(new Path2D('M 11 25 Q 21 13 30 17 Q 24 28 11 25 M 5 34 Q -7 23 -17 29 Q -6 36 5 34 M 9 5 Q 18 -6 24 -3 Q 20 8 9 5'));
+  flower(ctx, 2, -10, 10, color);
+  flower(ctx, 30, 7, 7, '#b98c95');
+  flower(ctx, -17, 19, 5, '#e5bdab');
+  ctx.restore();
+}
+
+function garden(ctx) {
+  sprig(ctx, 41, 41, -.55, '#b66f79');
+  sprig(ctx, 118, 91, 2.5, '#bd808a');
+  flower(ctx, 109, 30, 5, '#c98d8b');
+  flower(ctx, 58, 116, 6, '#d2a695');
+}
+
+function gingham(ctx) {
+  ctx.fillStyle = '#a2476261';
+  ctx.fillRect(0, 0, 33, 66);
+  ctx.fillRect(0, 0, 66, 33);
+  ctx.fillStyle = '#fbf2dc57';
+  for (let line = 1; line < 66; line += 4) {
+    ctx.fillRect(line, 0, 1, 66);
+    ctx.fillRect(0, line, 66, 1);
+  }
+}
+
+function star(ctx, x, y, size, color, angle) {
+  ctx.beginPath();
+  for (let index = 0; index < 10; index++) {
+    const bearing = angle + index * Math.PI / 5;
+    const radius = index % 2 === 0 ? size : size * .43;
+    const pointX = x + Math.cos(bearing) * radius;
+    const pointY = y + Math.sin(bearing) * radius;
+    if (index === 0) ctx.moveTo(pointX, pointY);
+    else ctx.lineTo(pointX, pointY);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function stars(ctx) {
+  star(ctx, 33, 31, 13, '#5b527c', -1.6);
+  star(ctx, 96, 80, 15, '#625581', -1.9);
+  star(ctx, 102, 23, 6, '#a78764', -1.1);
+  star(ctx, 31, 86, 6, '#a78764', -.9);
+}
+
+function stripes(ctx) {
+  ctx.fillStyle = '#59715a72';
+  ctx.fillRect(0, 0, 8, 42);
+  ctx.fillStyle = '#63765a4a';
+  ctx.fillRect(12, 0, 2, 42);
+  ctx.fillRect(36, 0, 2, 42);
+}
+
+function dots(ctx) {
+  ctx.fillStyle = '#4f66758c';
+  ctx.beginPath();
+  ctx.arc(18, 17, 3.9, 0, 2 * Math.PI);
+  ctx.arc(54, 51, 3.9, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function loadTextures(onImage) {
+  const textures = new Map();
+  for (const pattern of patterns) {
+    if (!pattern.size) continue;
+    const tile = makeCanvas(...pattern.size);
+    const ctx = tile.getContext('2d');
+    if (pattern.image) {
+      const image = new Image();
+      image.src = pattern.image;
+      image.decode().then(() => {
+        ctx.drawImage(image, 0, 0, tile.width, tile.height);
+        textures.set(pattern.id, tile);
+        onImage(pattern.id, tile);
+      }).catch(() => {});
+    } else {
+      pattern.draw(ctx);
+      textures.set(pattern.id, tile);
+    }
+  }
+  return textures;
+}
+
+function mix(color, target, ratio) {
+  const channel = index => {
+    const start = parseInt(color.slice(index, index + 2), 16);
+    const end = parseInt(target.slice(index, index + 2), 16);
+    return Math.round(start * (1 - ratio) + end * ratio).toString(16).padStart(2, '0');
+  };
+  return '#' + channel(1) + channel(3) + channel(5);
+}
+
+function fillMaterial(ctx, state, textures, width, height, x = 0, y = 0) {
+  ctx.fillStyle = state.color;
+  ctx.fillRect(x, y, width, height);
+  const tile = textures.get(state.pattern);
+  if (!tile) return;
+  const pattern = ctx.createPattern(tile, 'repeat');
+  pattern.setTransform(new DOMMatrix().translateSelf(x, y).scaleSelf(state.scale / 100));
+  ctx.save();
+  if (state.pattern.endsWith('-lace')) {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = .78;
+  }
+  ctx.fillStyle = pattern;
+  ctx.fillRect(x, y, width, height);
+  ctx.restore();
+}
+
+function paintSwatch(canvas, pattern, textures) {
+  const ctx = canvas.getContext('2d');
+  const scale = pattern.image ? 47 : 58;
+  fillMaterial(ctx, { pattern: pattern.id, color: pattern.ground, scale }, textures, canvas.width, canvas.height);
+}
+
+function surface(ctx, path, state, textures, box, shadow) {
+  if (shadow) {
+    ctx.save();
+    ctx.shadowColor = '#3f463761';
+    ctx.shadowOffsetY = 14;
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = state.color;
+    ctx.fill(path);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.clip(path);
+  fillMaterial(ctx, state, textures, box[2], box[3], box[0], box[1]);
+  ctx.restore();
+}
+
+function line(ctx, path, color, width = 1.5) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke(new Path2D(path));
+}
+
+function envelope(ctx, state, textures, shadow) {
+  const outline = new Path2D();
+  outline.roundRect(150, 194, 700, 405, 15);
+  surface(ctx, outline, state, textures, [150, 194, 700, 405], shadow);
+  const ink = mix(state.color, '#4c4037', .48);
+  ctx.save();
+  ctx.clip(outline);
+  const front = new Path2D('M150 599 L390 359 Q500 432 610 359 L850 599 Z');
+  ctx.fillStyle = '#fff8ef26';
+  ctx.fill(front);
+  line(ctx, 'M150 599 L390 359 M850 599 L610 359', ink, 2);
+  const flap = new Path2D('M150 194 H850 L543 408 Q500 441 457 408 Z');
+  const foldLight = ctx.createLinearGradient(0, 194, 0, 430);
+  foldLight.addColorStop(0, '#fffdf44f');
+  foldLight.addColorStop(1, '#5b423119');
+  ctx.fillStyle = foldLight;
+  ctx.fill(flap);
+  line(ctx, 'M150 194 L457 408 Q500 441 543 408 L850 194', ink, 2.2);
+  ctx.restore();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  ctx.stroke(outline);
+  ctx.save();
+  ctx.translate(500, 420);
+  ctx.shadowColor = '#43342750';
+  ctx.shadowOffsetY = 3;
+  ctx.shadowBlur = 5;
+  const seal = new Path2D();
+  seal.arc(0, 0, 32, 0, Math.PI * 2);
+  ctx.fillStyle = '#a15860';
+  ctx.fill(seal);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(500, 420, 25, 0, Math.PI * 2);
+  ctx.strokeStyle = '#d39797';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  flower(ctx, 500, 420, 14, '#d8a5a0');
+}
+
+function stationery(ctx, state, textures, shadow) {
+  const outline = new Path2D();
+  outline.roundRect(274, 81, 452, 618, 7);
+  surface(ctx, outline, state, textures, [274, 81, 452, 618], shadow);
+  ctx.strokeStyle = mix(state.color, '#645a4b', .44);
+  ctx.lineWidth = 1.5;
+  ctx.stroke(outline);
+  const paper = new Path2D();
+  paper.roundRect(310, 117, 380, 546, 4);
+  ctx.fillStyle = mix(state.color, '#fffef4', .71);
+  ctx.fill(paper);
+  ctx.strokeStyle = mix(state.color, '#746c54', .24);
+  ctx.lineWidth = 1;
+  ctx.stroke(paper);
+  ctx.strokeStyle = mix(state.color, '#645d47', .31);
+  ctx.beginPath();
+  for (let y = 196; y <= 605; y += 33) {
+    ctx.moveTo(339, y);
+    ctx.lineTo(661, y);
+  }
+  ctx.stroke();
+}
+
+function scarf(ctx, state, textures, shadow) {
+  ctx.save();
+  ctx.translate(500, 390);
+  ctx.rotate(-.13);
+  const outline = new Path2D();
+  outline.roundRect(-344, -127, 688, 254, 11);
+  surface(ctx, outline, state, textures, [-344, -127, 688, 254], shadow);
+  const ink = mix(state.color, '#4e4438', .48);
+  ctx.save();
+  ctx.clip(outline);
+  const folds = ctx.createLinearGradient(0, -127, 0, 127);
+  for (const [position, color] of [[0, '#2e2c2517'], [.18, '#fff9dc39'], [.40, '#4e45361e'], [.50, '#fff9ef49'], [.76, '#67534022'], [1, '#302a291b']]) {
+    folds.addColorStop(position, color);
+  }
+  ctx.fillStyle = folds;
+  ctx.fillRect(-344, -127, 688, 254);
+  ctx.fillStyle = mix(state.color, '#514235', .19);
+  ctx.fillRect(-344, -127, 24, 254);
+  ctx.fillRect(320, -127, 24, 254);
+  ctx.restore();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.6;
+  ctx.stroke(outline);
+  line(ctx, 'M -319 -121 V 121 M 319 -121 V 121', ink, 1.3);
+  ctx.strokeStyle = mix(state.color, '#534634', .22);
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    for (let y = -111; y <= 111; y += 9) {
+      const offset = Math.sin(y) * 4;
+      ctx.moveTo(344 * side, y);
+      ctx.quadraticCurveTo(359 * side, y + offset, (377 + offset) * side, y + 3);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function skirt(ctx, state, textures, shadow) {
+  const outline = new Path2D('M 375 106 Q 500 121 625 106 C 643 265 701 450 785 646 Q 752 680 693 679 Q 639 706 563 687 Q 501 707 432 690 Q 371 703 307 680 Q 237 676 215 646 C 304 441 353 272 375 106 Z');
+  surface(ctx, outline, state, textures, [215, 106, 570, 601], shadow);
+  const ink = mix(state.color, '#4d4339', .45);
+  ctx.save();
+  ctx.clip(outline);
+  const drape = ctx.createLinearGradient(214, 0, 787, 0);
+  for (const [position, color] of [[0, '#46342840'], [.10, '#fff8eb3b'], [.25, '#4d40372e'], [.39, '#fff7e955'], [.50, '#503d2c24'], [.63, '#fff8e43d'], [.76, '#4b3a302e'], [.89, '#fff8eb2b'], [1, '#533d333d']]) {
+    drape.addColorStop(position, color);
+  }
+  ctx.fillStyle = drape;
+  ctx.fillRect(212, 105, 581, 605);
+  ctx.fillStyle = mix(state.color, '#554838', .11);
+  ctx.fill(new Path2D('M 371 104 Q 501 119 629 104 L 633 153 Q 503 175 368 154 Z'));
+  line(ctx, 'M 368 153 Q 501 175 632 153', ink, 2);
+  line(ctx, 'M 409 158 Q 392 345 305 677 M 467 163 Q 466 354 433 688 M 537 164 Q 538 354 563 686 M 596 158 Q 612 345 690 677', '#67514047', 2);
+  line(ctx, 'M 221 630 Q 269 660 309 659 Q 374 680 432 672 Q 503 687 563 670 Q 635 683 688 659 Q 740 660 780 630', '#67514067', 2);
+  ctx.restore();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  ctx.stroke(outline);
+}
+
+const renderers = { envelope, stationery, scarf, skirt };
+
+function renderArtwork(canvas, state, textures, shadow = true) {
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.scale(canvas.width / WIDTH, canvas.height / HEIGHT);
+  renderers[state.template](ctx, state, textures, shadow);
+  ctx.restore();
+}
+
+function exportArtwork(state, textures) {
+  const preview = makeCanvas(WIDTH * 2, HEIGHT * 2);
+  renderArtwork(preview, state, textures, false);
+  const template = artworkTemplates.find(item => item.id === state.template);
+  const [x, y, width, height] = template.crop.map(value => value * 2);
+  const image = makeCanvas(width, height);
+  image.getContext('2d').drawImage(preview, x, y, width, height, 0, 0, width, height);
+  return image;
+}
+
+
+
+function shapes(ctx, points, color) {
+  ctx.fillStyle = color;
+  for (const [x, y, rx, ry, angle] of points) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, angle, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+
+function leaves(ctx) {
+  ctx.strokeStyle = '#46634a86';
+  ctx.lineWidth = 2;
+  ctx.stroke(new Path2D('M5 124 C44 84 29 51 84 12 M115 136 Q127 109 153 90'));
+  shapes(ctx, [[19, 101, 10, 4, .15], [37, 80, 15, 5, -.57], [40, 64, 12, 5, .86], [58, 38, 15, 5, -.2], [74, 20, 11, 4, -.9], [126, 115, 10, 5, .3], [145, 96, 12, 4, -.62]], '#678160ad');
+}
+
+function lemons(ctx) {
+  shapes(ctx, [[38, 38, 16, 11, -.43], [116, 107, 18, 11, .39], [111, 24, 12, 8, -.34]], '#d8ac63');
+  shapes(ctx, [[50, 23, 10, 4, -.5], [103, 92, 10, 4, .12], [122, 14, 8, 3, -.33]], '#73835b');
+  shapes(ctx, [[33, 37, 6, 2, -.4], [116, 104, 8, 2, .4]], '#f9dfa8');
+}
+
+function violets(ctx) {
+  for (const [x,y] of [[29,30],[98,60],[48,105]]) {
+    ctx.strokeStyle = '#687b59';
+    ctx.stroke(new Path2D('M'+x+' '+(y+28)+' Q'+(x+14)+' '+(y+18)+' '+x+' '+y));
+    shapes(ctx, [[x-4,y,6,4,.3],[x+4,y,6,4,-.4],[x,y-6,4,5,0]], '#8576a5d0');
+    shapes(ctx, [[x+7,y+13,7,3,-.57]], '#88996e');
+  }
+}
+
+function sea(ctx) {
+  ctx.strokeStyle = '#4d789789';
+  ctx.lineWidth = 2.5;
+  for (const y of [17, 36, 55]) {
+    ctx.stroke(new Path2D('M -25 '+y+' Q 0 '+(y-12)+' 25 '+y+' T 75 '+y+' T 125 '+y));
+  }
+}
+
+function tiles(ctx) {
+  ctx.fillStyle = '#52788698';
+  ctx.fillRect(0, 0, 23, 23);
+  ctx.fillRect(23, 23, 23, 23);
+  ctx.fillStyle = '#d7b87771';
+  ctx.fillRect(0, 23, 23, 23);
+  ctx.fillRect(23, 0, 23, 23);
+}
+
+function confetti(ctx) {
+  for (const [x, y, color] of [[16,15,'#a65265'],[62,51,'#697c97'],[31,73,'#819465'],[81,18,'#c4a762'],[11,49,'#9682b0'],[69,86,'#b77e5e']]) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((x % 7) / 3);
+    ctx.fillStyle = color;
+    ctx.fillRect(-3, -2, 6, 4);
+    ctx.restore();
+  }
+}
+
+function fibers(ctx) {
+  ctx.lineWidth = 1;
+  for (let index = 0; index < 130; index++) {
+    const x = (index * 31) % 120;
+    const y = (index * 47) % 117;
+    ctx.strokeStyle = index % 3 ? '#6f5b4333' : '#fffeeb75';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 1 + index % 4, y + (index % 3) - 1);
+    ctx.stroke();
+  }
+}
+
+function speckle(ctx) {
+  for (let i = 1; i <= 66; i++) {
+    const x = (i * 37 + i * i) % 99;
+    const y = (i * 29 + i * i * 7) % 101;
+    ctx.fillStyle = i % 3 ? '#b0827250' : '#728b7062';
+    ctx.fillRect(x, y, i % 4 ? 1 : 2, i % 6 ? 1 : 2);
+  }
+}
+
+patterns.push(
+  { id: 'leaves', label: '鼠尾草藤', ground: '#e1e9d6', size: [159, 139], draw: leaves },
+  { id: 'lemons', label: '柠檬枝', ground: '#f4ebcf', size: [154, 132], draw: lemons },
+  { id: 'violets', label: '野紫罗兰', ground: '#e6dfeb', size: [128, 133], draw: violets },
+  { id: 'sea', label: '潮汐波纹', ground: '#e4ebef', size: [100, 62], draw: sea },
+  { id: 'tiles', label: '蓝黄棋盘', ground: '#f6ecd0', size: [46, 46], draw: tiles },
+  { id: 'confetti', label: '彩纸碎屑', ground: '#f4e9e1', size: [94, 99], draw: confetti },
+  { id: 'fibers', label: '麻纤维纸', ground: '#e9ddc5', size: [120, 117], draw: fibers },
+  { id: 'speckle', label: '再生纸点', ground: '#eae5d7', size: [99, 101], draw: speckle }
+);
+
+const patternCategories = [
+  { id: 'plants', label: '植物', patterns: ['garden', 'leaves', 'lemons', 'violets'] },
+  { id: 'lace', label: '蕾丝', patterns: ['paper-lace', 'woven-lace'] },
+  { id: 'geometry', label: '几何', patterns: ['gingham', 'stars', 'stripes', 'dots', 'sea', 'tiles', 'confetti'] },
+  { id: 'plain', label: '纸纹', patterns: ['solid', 'fibers', 'speckle'] }
+];
+
+const layouts = [
+  { id: 'plain', label: '留白' }, { id: 'ruled', label: '横线' }, { id: 'dotted', label: '点格' },
+  { id: 'frame', label: '宽花边' }, { id: 'airmail', label: '航空笺' },
+  { id: 'postcard', label: '明信片' }, { id: 'folded', label: '折痕手札' }
+];
+
+const fonts = [
+  { id: 'serif', label: '宋体', family: 'Post Serif' },
+  { id: 'soft', label: '小薇体', family: 'Post Soft Serif' },
+  { id: 'ink', label: '毛笔楷书', family: 'Post Brush' },
+  { id: 'playful', label: '快乐体', family: 'Post Playful' },
+  { id: 'sans', label: '黑体', family: 'Post Sans' }
+];
+
+const baseColors = [
+  { label: '暖白', value: '#f5eddb' }, { label: '藕粉', value: '#ecdace' },
+  { label: '浅草绿', value: '#dce6d4' }, { label: '淡紫', value: '#e4dced' },
+  { label: '雾蓝', value: '#dbe7ec' }, { label: '奶杏', value: '#f3e1b7' },
+  { label: '灰玫瑰', value: '#dfccd0' }, { label: '松石蓝', value: '#d0e3db' }
+];
+
+
+
+const MAX_BYTES = 12000;
+
+function toBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '');
+}
+
+function fromBase64(value) {
+  const padded = value.replaceAll('-', '+').replaceAll('_', '/');
+  return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+}
+
+async function readLimited(stream) {
+  const blocks = [];
+  let total = 0;
+  const reader = stream.getReader();
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_BYTES) {
+      await reader.cancel();
+      throw new Error('Letter data is too large.');
+    }
+    blocks.push(value);
+  }
+  return new Blob(blocks).text();
+}
+
+async function encodeLetter(draft) {
+  const utf8 = new TextEncoder().encode(JSON.stringify(draft));
+  const raw = 'u' + toBase64(utf8);
+  if (!globalThis.CompressionStream) return raw;
+  try {
+    const stream = new Blob([utf8]).stream().pipeThrough(new CompressionStream('deflate'));
+    const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+    const compact = 'z' + toBase64(compressed);
+    return compact.length < raw.length ? compact : raw;
+  } catch {
+    return raw;
+  }
+}
+
+async function decodeLetter(code) {
+  if (!/^[uz][a-zA-Z0-9_-]{1,16000}$/.test(code)) throw new Error('Invalid letter link.');
+  const bytes = fromBase64(code.slice(1));
+  if (code[0] === 'u') {
+    if (bytes.length > MAX_BYTES) throw new Error('Letter data is too large.');
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return JSON.parse(await readLimited(stream));
+}
+
+
+
+
+
+const $ = id => document.getElementById(id);
+const draftKey = 'pattern-post.draft.v1';
+const templates = new Map(layouts.map(choice => [choice.id, choice]));
+const lettering = new Map(fonts.map(choice => [choice.id, choice]));
+const materials = new Map(patterns.map(choice => [choice.id, choice]));
+const defaults = {
+  envelope: { pattern: 'paper-lace', color: '#ecdace', scale: 95 },
+  paper: { pattern: 'leaves', color: '#dce6d4', scale: 100, layout: 'frame', font: 'soft' },
+  to: '', from: '', body: ''
+};
+const textures = loadTextures(updateTexture);
+const textureUrls = new Map([...textures].map(([id, tile]) => [id, tile.toDataURL('image/png')]));
+
+function cleanText(text, length) {
+  return typeof text === 'string' ? text.slice(0, length) : '';
+}
+
+function normalizeSurface(value, fallback) {
+  const available = materials.has(value?.pattern);
+  return {
+    pattern: available ? value.pattern : fallback.pattern,
+    color: typeof value?.color === 'string' && /^#[0-9a-f]{6}$/i.test(value.color) ? value.color : fallback.color,
+    scale: Number.isInteger(value?.scale) && value.scale >= 60 && value.scale <= 175 ? value.scale : fallback.scale
+  };
+}
+
+function normalizeDraft(value) {
+  return {
+    envelope: normalizeSurface(value?.envelope, defaults.envelope),
+    paper: {
+      ...normalizeSurface(value?.paper, defaults.paper),
+      layout: templates.has(value?.paper?.layout) ? value.paper.layout : defaults.paper.layout,
+      font: lettering.has(value?.paper?.font) ? value.paper.font : defaults.paper.font
+    },
+    to: cleanText(value?.to, 35),
+    from: cleanText(value?.from, 35),
+    body: cleanText(value?.body, 1800)
+  };
+}
+
+function loadDraft() {
+  try {
+    return normalizeDraft(JSON.parse(localStorage.getItem(draftKey) || '{}'));
+  } catch {
+    return normalizeDraft(defaults);
+  }
+}
+
+function addButton(container, id, label, className, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.option = id;
+  button.className = className;
+  if (label) button.textContent = label;
+  button.addEventListener('click', onClick);
+  container.append(button);
+  return button;
+}
+
+function setPressed(container, value) {
+  for (const option of container.querySelectorAll('[data-option]')) {
+    option.setAttribute('aria-pressed', String(option.dataset.option === value));
+  }
+}
+
+function paintEnvelope(canvas, surface) {
+  renderArtwork(canvas, { ...surface, template: 'envelope' }, textures);
+}
+
+function paperPattern(article, surface) {
+  const tile = textures.get(surface.pattern);
+  if (tile) {
+    article.style.setProperty('--pattern', 'url("' + textureUrls.get(surface.pattern) + '")');
+    const scale = surface.scale / 100;
+    article.style.setProperty('--tile-size', tile.width * scale + 'px ' + tile.height * scale + 'px');
+  } else {
+    article.style.setProperty('--pattern', 'none');
+  }
+}
+
+function paperElement(letter, editing) {
+  const article = document.createElement('article');
+  article.className = 'paper';
+  article.dataset.layout = letter.paper.layout;
+  article.dataset.font = letter.paper.font;
+  article.style.setProperty('--ground', letter.paper.color);
+  article.style.setProperty('--writing-ground', 'color-mix(in srgb, ' + letter.paper.color + ' 43%, #fffdf3)');
+  article.style.setProperty('--letter-font', '"' + lettering.get(letter.paper.font).family + '"');
+  paperPattern(article, letter.paper);
+  const inner = document.createElement('div');
+  inner.className = 'paper-inner';
+  if (letter.to.trim()) {
+    const name = document.createElement('p');
+    name.className = 'letter-to';
+    name.textContent = letter.to;
+    inner.append(name);
+  }
+  const body = document.createElement('p');
+  body.className = 'letter-body';
+  body.textContent = letter.body.trim() ? letter.body : editing ? '写下想寄出去的话。' : '';
+  if (!letter.body.trim()) body.classList.add('empty-copy');
+  inner.append(body);
+  if (letter.from.trim()) {
+    const signature = document.createElement('p');
+    signature.className = 'letter-from';
+    signature.textContent = letter.from;
+    inner.append(signature);
+  }
+  article.append(inner);
+  return article;
+}
+
+const draft = loadDraft();
+let activePanel = 'paper';
+let activeCategory = 'all';
+let frame = 0;
+let readerLetter = null;
+
+function updateTexture(id, tile) {
+  textureUrls.set(id, tile.toDataURL('image/png'));
+  const swatch = $('patterns').querySelector('[data-option="' + id + '"] canvas');
+  if (swatch) paintSwatch(swatch, materials.get(id), textures);
+  if (!$('studio').hidden) {
+    if (activePanel === 'envelope' && draft.envelope.pattern === id) paintEnvelope($('studio-envelope'), draft.envelope);
+    const paper = $('studio-paper').firstElementChild;
+    if (activePanel !== 'envelope' && draft.paper.pattern === id && paper) paperPattern(paper, draft.paper);
+  }
+  if (!$('reader').hidden && readerLetter) {
+    if (readerLetter.envelope.pattern === id) paintEnvelope($('reader-envelope'), readerLetter.envelope);
+    if (readerLetter.paper.pattern === id) paperPattern($('reader-paper').firstElementChild, readerLetter.paper);
+  }
+}
+
+function commit() {
+  try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch {}
+  $('studio-status').textContent = '';
+  if (!frame) frame = requestAnimationFrame(render);
+}
+
+function activeSurface() {
+  return activePanel === 'envelope' ? draft.envelope : draft.paper;
+}
+
+function chooseSurface(key, value) {
+  activeSurface()[key] = value;
+  commit();
+}
+
+function render() {
+  frame = 0;
+  const envelope = activePanel === 'envelope';
+  const writing = activePanel === 'write';
+  const surface = activeSurface();
+  $('appearance').hidden = writing;
+  $('writing').hidden = !writing;
+  $('paper-options').hidden = envelope;
+  $('studio-envelope').hidden = !envelope;
+  $('studio-paper').hidden = envelope;
+  $('preview-title').textContent = envelope ? '信封预览' : '信纸预览';
+  const material = materials.get(surface.pattern).label;
+  $('preview-caption').textContent = envelope ? material : material + ' · ' + templates.get(draft.paper.layout).label;
+  if (envelope) paintEnvelope($('studio-envelope'), draft.envelope);
+  else $('studio-paper').replaceChildren(paperElement(draft, true));
+  for (const button of document.querySelectorAll('[data-panel]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.panel === activePanel));
+  }
+  setPressed($('patterns'), surface.pattern);
+  setPressed($('categories'), activeCategory);
+  setPressed($('layouts'), draft.paper.layout);
+  setPressed($('fonts'), draft.paper.font);
+  setPressed($('colors'), surface.color);
+  $('scale').value = surface.scale;
+  $('scale').disabled = surface.pattern === 'solid';
+  $('scale-value').textContent = surface.pattern === 'solid' ? '—' : surface.scale + '%';
+  $('letter-length').textContent = draft.body.length + ' / 1800';
+}
+
+function renderPatterns() {
+  const container = $('patterns');
+  container.replaceChildren();
+  const category = patternCategories.find(item => item.id === activeCategory);
+  const available = category ? category.patterns.map(id => materials.get(id)) : patterns;
+  for (const pattern of available) {
+    const button = addButton(container, pattern.id, '', 'pattern-choice', () => chooseSurface('pattern', pattern.id));
+    const canvas = document.createElement('canvas');
+    canvas.width = 166;
+    canvas.height = 67;
+    canvas.setAttribute('aria-hidden', 'true');
+    paintSwatch(canvas, pattern, textures);
+    const label = document.createElement('span');
+    label.textContent = pattern.label;
+    button.append(canvas, label);
+  }
+}
+
+function setPanel(panel) {
+  activePanel = panel;
+  render();
+}
+
+for (const button of document.querySelectorAll('[data-panel]')) {
+  button.addEventListener('click', () => setPanel(button.dataset.panel));
+}
+for (const layout of layouts) {
+  addButton($('layouts'), layout.id, layout.label, 'choice', () => {
+    draft.paper.layout = layout.id;
+    commit();
+  });
+}
+for (const font of fonts) {
+  const button = addButton($('fonts'), font.id, '', 'font-choice', () => {
+    draft.paper.font = font.id;
+    commit();
+  });
+  const sample = document.createElement('strong');
+  sample.textContent = '寄一封信';
+  sample.setAttribute('aria-hidden', 'true');
+  button.style.setProperty('--sample-font', '"' + font.family + '"');
+  const label = document.createElement('small');
+  label.textContent = font.label;
+  button.append(sample, label);
+}
+for (const category of [{ id: 'all', label: '全部' }, ...patternCategories]) {
+  addButton($('categories'), category.id, category.label, 'category', () => {
+    activeCategory = category.id;
+    renderPatterns();
+    render();
+  });
+}
+for (const color of baseColors) {
+  const button = addButton($('colors'), color.value, '', 'color-choice', () => chooseSurface('color', color.value));
+  button.style.setProperty('--color', color.value);
+  button.title = color.label;
+  button.setAttribute('aria-label', color.label);
+}
+$('scale').addEventListener('input', event => chooseSurface('scale', event.target.valueAsNumber));
+for (const field of ['to', 'body', 'from']) {
+  $(field).value = draft[field];
+  $(field).addEventListener('input', event => {
+    draft[field] = event.target.value;
+    commit();
+  });
+}
+$('writing').addEventListener('submit', event => event.preventDefault());
+
+function openReader(letter, preview) {
+  readerLetter = letter;
+  $('studio').hidden = true;
+  $('reader').hidden = false;
+  $('return-to-edit').hidden = !preview;
+  $('make-new').hidden = preview;
+  $('invalid-link').hidden = true;
+  $('sealed').hidden = false;
+  $('opened').hidden = true;
+  $('delivery-caption').textContent = letter.to.trim() ? '给 ' + letter.to : '有一封信给你';
+  paintEnvelope($('reader-envelope'), letter.envelope);
+  $('reader-paper').replaceChildren(paperElement(letter, preview));
+  window.scrollTo(0, 0);
+  $('open-letter').focus({ preventScroll: true });
+}
+
+$('show-reader').addEventListener('click', () => openReader(draft, true));
+$('return-to-edit').addEventListener('click', () => {
+  $('reader').hidden = true;
+  $('studio').hidden = false;
+  $('show-reader').focus();
+});
+$('open-letter').addEventListener('click', () => {
+  $('sealed').hidden = true;
+  $('opened').hidden = false;
+  const article = $('reader-paper').firstElementChild;
+  article.tabIndex = -1;
+  article.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+$('replay').addEventListener('click', () => {
+  $('opened').hidden = true;
+  $('sealed').hidden = false;
+  window.scrollTo(0, 0);
+  $('open-letter').focus({ preventScroll: true });
+});
+
+$('share').addEventListener('click', async () => {
+  if (!draft.body.trim()) {
+    setPanel('write');
+    $('body').focus();
+    $('body').reportValidity();
+    return;
+  }
+  $('share').disabled = true;
+  try {
+    const payload = await encodeLetter({ version: 1, ...draft });
+    const url = new URL(location.href);
+    url.hash = 'letter=' + payload;
+    $('share-url').value = url.href;
+    $('copy-status').textContent = '';
+    $('share-dialog').showModal();
+    $('share-url').select();
+  } catch {
+    $('studio-status').textContent = '暂时无法生成链接，请重试。';
+  } finally {
+    $('share').disabled = false;
+  }
+});
+$('copy').addEventListener('click', async () => {
+  const input = $('share-url');
+  try {
+    await navigator.clipboard.writeText(input.value);
+    $('copy-status').textContent = '已复制链接。';
+  } catch {
+    input.focus();
+    input.select();
+    const copied = document.execCommand('copy');
+    $('copy-status').textContent = copied ? '已复制链接。' : '链接已选中，可以手动复制。';
+  }
+});
+
+if (location.hash.startsWith('#letter=')) {
+  try {
+    const raw = await decodeLetter(location.hash.slice('#letter='.length));
+    if (raw?.version !== 1 || typeof raw.body !== 'string' || !raw.body.trim()) throw new Error('Invalid letter.');
+    openReader(normalizeDraft(raw), false);
+  } catch {
+    $('studio').hidden = true;
+    $('reader').hidden = false;
+    $('sealed').hidden = true;
+    $('invalid-link').hidden = false;
+  }
+} else {
+  renderPatterns();
+  render();
+}
+
+</script>
+</head>
+<body>
+  <div id="studio">
+    <header class="mast">
+      <div class="brand"><span aria-hidden="true">✿</span><h1>花色邮局</h1></div>
+      <div class="mast-actions">
+        <button id="show-reader" class="quiet" type="button">试拆</button>
+        <button id="share" class="primary" type="button">生成拆信链接</button>
+      </div>
+    </header>
+    <main class="desk">
+      <section class="preview" aria-labelledby="preview-title">
+        <div class="preview-heading">
+          <h2 id="preview-title">信纸预览</h2>
+          <span id="preview-caption"></span>
+        </div>
+        <div class="preview-board">
+          <canvas id="studio-envelope" width="1000" height="620" role="img" aria-label="信封预览" hidden></canvas>
+          <div id="studio-paper" class="paper-slot"></div>
+        </div>
+      </section>
+      <section class="editor" aria-label="编辑信件">
+        <nav class="steps" aria-label="制作步骤">
+          <button type="button" data-panel="envelope">信封</button>
+          <button type="button" data-panel="paper">信纸</button>
+          <button type="button" data-panel="write">写信</button>
+        </nav>
+        <div id="appearance">
+          <section id="paper-options" aria-label="信纸设置">
+            <h2>版式</h2>
+            <div class="choices" id="layouts"></div>
+            <h2>字迹</h2>
+            <div id="fonts" class="font-list"></div>
+          </section>
+          <h2>花色</h2>
+          <div id="categories" class="categories" aria-label="花色分类"></div>
+          <div id="patterns" class="pattern-list"></div>
+          <h2>底色</h2>
+          <div id="colors" class="colors" aria-label="底色"></div>
+          <label class="scale" for="scale"><span>花纹大小</span><output id="scale-value"></output></label>
+          <input id="scale" type="range" min="60" max="175" step="5">
+        </div>
+        <form id="writing" hidden>
+          <label>收信人<input id="to" type="text" maxlength="35" autocomplete="off" placeholder="名字或昵称"></label>
+          <label>正文<textarea id="body" rows="9" maxlength="1800" required></textarea></label>
+          <output id="letter-length" for="body"></output>
+          <label>署名<input id="from" type="text" maxlength="35" autocomplete="off"></label>
+        </form>
+      </section>
+    </main>
+    <p id="studio-status" class="status" role="status"></p>
+  </div>
+  <main id="reader" class="reader" hidden>
+    <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
+    <section id="sealed" class="sealed">
+      <button id="open-letter" type="button">
+        <canvas id="reader-envelope" width="1000" height="620" aria-hidden="true"></canvas>
+        <span id="delivery-caption"></span>
+        <strong>拆开信封</strong>
+      </button>
+    </section>
+    <section id="opened" class="opened" hidden>
+      <div id="reader-paper" class="paper-slot"></div>
+      <div class="reader-actions">
+        <button id="replay" class="quiet" type="button">再拆一次</button>
+        <a id="make-new" class="quiet" href="./">写自己的信</a>
+      </div>
+    </section>
+    <p id="invalid-link" role="alert" hidden>这封信的链接不完整。请向寄信人再要一份链接。</p>
+  </main>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog">
+      <h2 id="share-title">拆信链接</h2>
+      <p>链接里包含这封信的内容，可以发给收信人。</p>
+      <input id="share-url" type="url" readonly aria-label="拆信链接">
+      <div class="dialog-actions">
+        <button class="quiet" type="submit">关闭</button>
+        <button class="primary" id="copy" type="button">复制链接</button>
+      </div>
+      <p id="copy-status" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>

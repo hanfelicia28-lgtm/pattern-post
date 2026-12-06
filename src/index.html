@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f8f4ea">
+  <title>花色邮局</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div id="studio">
+    <header class="mast">
+      <div class="brand"><span aria-hidden="true">✿</span><h1>花色邮局</h1></div>
+      <div class="mast-actions">
+        <button id="show-reader" class="quiet" type="button">试拆</button>
+        <button id="share" class="primary" type="button">生成拆信链接</button>
+      </div>
+    </header>
+    <main class="desk">
+      <section class="preview" aria-labelledby="preview-title">
+        <div class="preview-heading">
+          <h2 id="preview-title">信纸预览</h2>
+          <span id="preview-caption"></span>
+        </div>
+        <div class="preview-board">
+          <canvas id="studio-envelope" width="1000" height="620" role="img" aria-label="信封预览" hidden></canvas>
+          <div id="studio-paper" class="paper-slot"></div>
+        </div>
+      </section>
+      <section class="editor" aria-label="编辑信件">
+        <nav class="steps" aria-label="制作步骤">
+          <button type="button" data-panel="envelope">信封</button>
+          <button type="button" data-panel="paper">信纸</button>
+          <button type="button" data-panel="write">写信</button>
+        </nav>
+        <div id="appearance">
+          <section id="paper-options" aria-label="信纸设置">
+            <h2>版式</h2>
+            <div class="choices" id="layouts"></div>
+            <h2>字迹</h2>
+            <div id="fonts" class="font-list"></div>
+          </section>
+          <h2>花色</h2>
+          <div id="categories" class="categories" aria-label="花色分类"></div>
+          <div id="patterns" class="pattern-list"></div>
+          <h2>底色</h2>
+          <div id="colors" class="colors" aria-label="底色"></div>
+          <label class="scale" for="scale"><span>花纹大小</span><output id="scale-value"></output></label>
+          <input id="scale" type="range" min="60" max="175" step="5">
+        </div>
+        <form id="writing" hidden>
+          <label>收信人<input id="to" type="text" maxlength="35" autocomplete="off" placeholder="名字或昵称"></label>
+          <label>正文<textarea id="body" rows="9" maxlength="1800" required></textarea></label>
+          <output id="letter-length" for="body"></output>
+          <label>署名<input id="from" type="text" maxlength="35" autocomplete="off"></label>
+        </form>
+      </section>
+    </main>
+    <p id="studio-status" class="status" role="status"></p>
+  </div>
+  <main id="reader" class="reader" hidden>
+    <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
+    <section id="sealed" class="sealed">
+      <button id="open-letter" type="button">
+        <canvas id="reader-envelope" width="1000" height="620" aria-hidden="true"></canvas>
+        <span id="delivery-caption"></span>
+        <strong>拆开信封</strong>
+      </button>
+    </section>
+    <section id="opened" class="opened" hidden>
+      <div id="reader-paper" class="paper-slot"></div>
+      <div class="reader-actions">
+        <button id="replay" class="quiet" type="button">再拆一次</button>
+        <a id="make-new" class="quiet" href="./">写自己的信</a>
+      </div>
+    </section>
+    <p id="invalid-link" role="alert" hidden>这封信的链接不完整。请向寄信人再要一份链接。</p>
+  </main>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog">
+      <h2 id="share-title">拆信链接</h2>
+      <p>链接里包含这封信的内容，可以发给收信人。</p>
+      <input id="share-url" type="url" readonly aria-label="拆信链接">
+      <div class="dialog-actions">
+        <button class="quiet" type="submit">关闭</button>
+        <button class="primary" id="copy" type="button">复制链接</button>
+      </div>
+      <p id="copy-status" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>
