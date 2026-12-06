@@ -121,13 +121,22 @@ let activePanel = 'paper';
 let activeCategory = 'all';
 let frame = 0;
 let readerLetter = null;
+let studioEnvelopeKey = '';
+
+function paintStudioEnvelope() {
+  const { pattern, color, scale } = draft.envelope;
+  const nextKey = [pattern, color, scale, textures.has(pattern)].join('|');
+  if (nextKey === studioEnvelopeKey) return;
+  studioEnvelopeKey = nextKey;
+  paintEnvelope($('studio-envelope'), draft.envelope);
+}
 
 function updateTexture(id, tile) {
   textureUrls.set(id, tile.toDataURL('image/png'));
   const swatch = $('patterns').querySelector('[data-option="' + id + '"] canvas');
   if (swatch) paintSwatch(swatch, materials.get(id), textures);
   if (!$('studio').hidden) {
-    if (activePanel === 'envelope' && draft.envelope.pattern === id) paintEnvelope($('studio-envelope'), draft.envelope);
+    if (draft.envelope.pattern === id) paintStudioEnvelope();
     const paper = $('studio-paper').firstElementChild;
     if (activePanel !== 'envelope' && draft.paper.pattern === id && paper) paperPattern(paper, draft.paper);
   }
@@ -162,13 +171,15 @@ function render() {
   $('writing').hidden = !writing;
   $('skin-settings').hidden = !styling;
   $('paper-options').hidden = envelope;
-  $('studio-envelope').hidden = !envelope;
+  $('preview-board').dataset.arrangement = envelope ? 'envelope' : 'paper';
+  $('studio-envelope').hidden = false;
+  $('studio-envelope').setAttribute('aria-hidden', String(!envelope));
   $('studio-paper').hidden = envelope;
   $('preview-title').textContent = envelope ? '信封预览' : '信纸预览';
   const material = materials.get(surface.pattern).label;
   $('preview-caption').textContent = envelope ? material : material + ' · ' + templates.get(draft.paper.layout).label;
-  if (envelope) paintEnvelope($('studio-envelope'), draft.envelope);
-  else $('studio-paper').replaceChildren(paperElement(draft, true));
+  paintStudioEnvelope();
+  if (!envelope) $('studio-paper').replaceChildren(paperElement(draft, true));
   for (const button of document.querySelectorAll('[data-panel]')) {
     button.setAttribute('aria-pressed', String(button.dataset.panel === activePanel));
   }
