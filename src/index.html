@@ -29,6 +29,11 @@
           <canvas id="studio-envelope" width="1000" height="620" role="img" aria-label="信封预览" hidden></canvas>
           <div id="studio-paper" class="paper-slot"></div>
         </div>
+        <div class="collection-tools">
+          <button id="open-collection" class="quiet" type="button" aria-haspopup="dialog">搭配簿</button>
+          <button id="save-design" class="quiet" type="button" aria-haspopup="dialog">保存搭配</button>
+        </div>
+        <p id="studio-status" class="status" role="status"></p>
       </section>
       <section class="editor" aria-label="编辑信件">
         <nav class="steps" aria-label="制作步骤">
@@ -76,7 +81,6 @@
         </div>
       </section>
     </main>
-    <p id="studio-status" class="status" role="status"></p>
   </div>
   <main id="reader" class="reader scene" data-background="desk" hidden>
     <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
@@ -90,12 +94,29 @@
     <section id="opened" class="opened" hidden>
       <div id="reader-paper" class="paper-slot"></div>
       <div class="reader-actions">
+        <button id="reply-in-style" class="primary" type="button" hidden>用这套搭配回信</button>
         <button id="replay" class="quiet" type="button">再拆一次</button>
         <a id="make-new" class="quiet" href="./">写自己的信</a>
       </div>
     </section>
     <p id="invalid-link" role="alert" hidden>这封信的链接不完整。请向寄信人再要一份链接。</p>
   </main>
+  <dialog id="collection-dialog" aria-labelledby="collection-title">
+    <header class="collection-heading">
+      <h2 id="collection-title">搭配簿</h2>
+      <form method="dialog"><button class="quiet" type="submit">关闭</button></form>
+    </header>
+    <form id="collection-form">
+      <label for="design-name">给当前搭配起个名字</label>
+      <div>
+        <input id="design-name" type="text" maxlength="32" autocomplete="off" required>
+        <button class="primary" type="submit">保存搭配</button>
+      </div>
+    </form>
+    <p id="collection-status" role="status"></p>
+    <p id="collection-empty">保存一套喜欢的搭配，下次写信就能直接用。</p>
+    <ul id="collection-list" class="collection-list" aria-label="已保存的搭配"></ul>
+  </dialog>
   <dialog id="share-dialog" aria-labelledby="share-title">
     <form method="dialog">
       <h2 id="share-title">拆信链接</h2>

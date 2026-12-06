@@ -224,9 +224,14 @@ h1 { font: 400 clamp(25px, 4vw, 43px)/1.15 KaiTi, "STKaiti", "Songti SC", SimSun
 #writing input, #writing textarea, #share-url { width: 100%; padding: 9px; border: 1px solid #a9a292; border-radius: 3px; background: #fffcf2; }
 #writing textarea { min-height: 150px; resize: vertical; font-size: 16px; }
 #letter-length { color: var(--muted); font-size: 13px; text-align: end; margin-top: -8px; }
-.status { padding-inline: 16px; text-align: center; color: #814738; }
+.collection-tools { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
+.collection-tools .quiet { min-height: 36px; padding: 5px 11px; }
+.collection-tools #open-collection { background: #eddcc7; border-color: #cbb297; transform: rotate(-2deg); }
+.status { color: var(--muted); font-size: 13px; text-align: end; }
+.status:not(:empty) { margin-top: 5px; }
 .reader { min-height: 100vh; }
 .reader-top, .reader-actions { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px 15px; }
+.reader-actions { flex-wrap: wrap; padding: 4px 0; }
 .reader-top strong {
   font: 21px KaiTi, "STKaiti", "Songti SC", SimSun, serif; padding: 4px 12px;
   background-color: #fcf7eced; border-radius: 3px 5px 3px 6px; transform: rotate(-3deg);
@@ -247,6 +252,43 @@ dialog::backdrop { background: #25372b66; }
 dialog form { display: grid; gap: 11px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 #copy-status { min-height: 19px; font-size: 13px; color: var(--muted); }
+#collection-dialog {
+  width: min(515px, calc(100vw - 24px)); max-height: min(88vh, 690px);
+  --green: #385549;
+  border-radius: 6px 14px 8px 10px; padding: clamp(14px, 4vw, 24px);
+  background: repeating-linear-gradient(110deg, #5e503705 0 1px, transparent 1px 4px), #f9f1e2;
+}
+.collection-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.collection-heading h2 { font: 26px/1.2 KaiTi, "STKaiti", "Post Serif", serif; }
+#collection-form { gap: 5px; }
+#collection-form label, #collection-empty, #collection-status { color: var(--muted); font-size: 14px; }
+#collection-form > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+#design-name { min-width: 0; padding: 7px 9px; border: 1px solid #b9a990; border-radius: 3px; background: #fffbf2; }
+#collection-status:not(:empty) { margin-top: 8px; }
+#collection-empty { margin: 16px 0 2px; padding: 12px; border-block: 1px dashed #c4b294; }
+.collection-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
+.collection-list:empty { margin: 0; }
+.collection-item {
+  display: grid; grid-template-columns: 67px minmax(0, 1fr) auto; align-items: center; gap: 9px;
+  padding: 6px; border: 1px solid var(--line); background: #fffbf1; border-radius: 4px 6px 3px 5px;
+  box-shadow: 1px 3px 0 #80694615;
+}
+.collection-sample {
+  width: 67px; height: 53px; position: relative; isolation: isolate; overflow: hidden;
+  border-radius: 4px 2px 5px 2px; border: 1px solid #76684d4d;
+}
+.collection-sample canvas { position: absolute; width: 60px; height: auto; left: -6px; top: 9px; transform: rotate(-14deg); }
+.collection-paper {
+  position: absolute; inset: 7px 8px 6px 25px; transform: rotate(7deg); background-size: var(--tile-size);
+  background-image: var(--pattern); background-color: var(--ground); border: 1px solid #79694e6b;
+  box-shadow: 1px 1px 2px #6559413d;
+}
+.collection-paper::after { content: ""; position: absolute; inset: 4px; background: var(--writing-ground); }
+.collection-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.collection-details { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.collection-actions { display: flex; gap: 3px; align-items: center; }
+.collection-actions .quiet { min-height: 35px; padding: 4px 8px; }
+.collection-actions .remove-design { background: transparent; border-color: transparent; color: #76524b; }
 @media (max-width: 740px) {
   .mast { min-height: 65px; }
   .brand span { width: 25px; height: 30px; }

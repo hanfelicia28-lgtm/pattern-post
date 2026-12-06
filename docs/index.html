@@ -234,9 +234,14 @@ h1 { font: 400 clamp(25px, 4vw, 43px)/1.15 KaiTi, "STKaiti", "Songti SC", SimSun
 #writing input, #writing textarea, #share-url { width: 100%; padding: 9px; border: 1px solid #a9a292; border-radius: 3px; background: #fffcf2; }
 #writing textarea { min-height: 150px; resize: vertical; font-size: 16px; }
 #letter-length { color: var(--muted); font-size: 13px; text-align: end; margin-top: -8px; }
-.status { padding-inline: 16px; text-align: center; color: #814738; }
+.collection-tools { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
+.collection-tools .quiet { min-height: 36px; padding: 5px 11px; }
+.collection-tools #open-collection { background: #eddcc7; border-color: #cbb297; transform: rotate(-2deg); }
+.status { color: var(--muted); font-size: 13px; text-align: end; }
+.status:not(:empty) { margin-top: 5px; }
 .reader { min-height: 100vh; }
 .reader-top, .reader-actions { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px 15px; }
+.reader-actions { flex-wrap: wrap; padding: 4px 0; }
 .reader-top strong {
   font: 21px KaiTi, "STKaiti", "Songti SC", SimSun, serif; padding: 4px 12px;
   background-color: #fcf7eced; border-radius: 3px 5px 3px 6px; transform: rotate(-3deg);
@@ -257,6 +262,43 @@ dialog::backdrop { background: #25372b66; }
 dialog form { display: grid; gap: 11px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 #copy-status { min-height: 19px; font-size: 13px; color: var(--muted); }
+#collection-dialog {
+  width: min(515px, calc(100vw - 24px)); max-height: min(88vh, 690px);
+  --green: #385549;
+  border-radius: 6px 14px 8px 10px; padding: clamp(14px, 4vw, 24px);
+  background: repeating-linear-gradient(110deg, #5e503705 0 1px, transparent 1px 4px), #f9f1e2;
+}
+.collection-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.collection-heading h2 { font: 26px/1.2 KaiTi, "STKaiti", "Post Serif", serif; }
+#collection-form { gap: 5px; }
+#collection-form label, #collection-empty, #collection-status { color: var(--muted); font-size: 14px; }
+#collection-form > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+#design-name { min-width: 0; padding: 7px 9px; border: 1px solid #b9a990; border-radius: 3px; background: #fffbf2; }
+#collection-status:not(:empty) { margin-top: 8px; }
+#collection-empty { margin: 16px 0 2px; padding: 12px; border-block: 1px dashed #c4b294; }
+.collection-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
+.collection-list:empty { margin: 0; }
+.collection-item {
+  display: grid; grid-template-columns: 67px minmax(0, 1fr) auto; align-items: center; gap: 9px;
+  padding: 6px; border: 1px solid var(--line); background: #fffbf1; border-radius: 4px 6px 3px 5px;
+  box-shadow: 1px 3px 0 #80694615;
+}
+.collection-sample {
+  width: 67px; height: 53px; position: relative; isolation: isolate; overflow: hidden;
+  border-radius: 4px 2px 5px 2px; border: 1px solid #76684d4d;
+}
+.collection-sample canvas { position: absolute; width: 60px; height: auto; left: -6px; top: 9px; transform: rotate(-14deg); }
+.collection-paper {
+  position: absolute; inset: 7px 8px 6px 25px; transform: rotate(7deg); background-size: var(--tile-size);
+  background-image: var(--pattern); background-color: var(--ground); border: 1px solid #79694e6b;
+  box-shadow: 1px 1px 2px #6559413d;
+}
+.collection-paper::after { content: ""; position: absolute; inset: 4px; background: var(--writing-ground); }
+.collection-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.collection-details { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.collection-actions { display: flex; gap: 3px; align-items: center; }
+.collection-actions .quiet { min-height: 35px; padding: 4px 8px; }
+.collection-actions .remove-design { background: transparent; border-color: transparent; color: #76524b; }
 @media (max-width: 740px) {
   .mast { min-height: 65px; }
   .brand span { width: 25px; height: 30px; }
@@ -865,6 +907,8 @@ function applySkin(root, scene, skin) {
 
 const $ = id => document.getElementById(id);
 const draftKey = 'pattern-post.draft.v1';
+const collectionKey = 'pattern-post.collection.v1';
+const replyPrefix = 'pattern-post.reply.v1.';
 const templates = new Map(layouts.map(choice => [choice.id, choice]));
 const lettering = new Map(fonts.map(choice => [choice.id, choice]));
 const materials = new Map(patterns.map(choice => [choice.id, choice]));
@@ -889,7 +933,7 @@ function normalizeSurface(value, fallback) {
   };
 }
 
-function normalizeDraft(value) {
+function normalizeDesign(value) {
   return {
     envelope: normalizeSurface(value?.envelope, defaults.envelope),
     paper: {
@@ -897,7 +941,13 @@ function normalizeDraft(value) {
       layout: templates.has(value?.paper?.layout) ? value.paper.layout : defaults.paper.layout,
       font: lettering.has(value?.paper?.font) ? value.paper.font : defaults.paper.font
     },
-    skin: normalizeSkin(value?.skin),
+    skin: normalizeSkin(value?.skin)
+  };
+}
+
+function normalizeDraft(value) {
+  return {
+    ...normalizeDesign(value),
     to: cleanText(value?.to, 35),
     from: cleanText(value?.from, 35),
     body: cleanText(value?.body, 1800)
@@ -910,6 +960,19 @@ function loadDraft() {
   } catch {
     return normalizeDraft(defaults);
   }
+}
+
+function readReply(key) {
+  try {
+    const reply = JSON.parse(sessionStorage.getItem(key));
+    return reply ? normalizeDraft(reply) : null;
+  } catch {
+    return null;
+  }
+}
+
+function newKey() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
 }
 
 function addButton(container, id, label, className, onClick) {
@@ -933,11 +996,11 @@ function paintEnvelope(canvas, surface) {
   renderArtwork(canvas, { ...surface, template: 'envelope' }, textures);
 }
 
-function paperPattern(article, surface) {
+function paperPattern(article, surface, ratio = 1) {
   const tile = textures.get(surface.pattern);
   if (tile) {
     article.style.setProperty('--pattern', 'url("' + textureUrls.get(surface.pattern) + '")');
-    const scale = surface.scale / 100;
+    const scale = surface.scale * ratio / 100;
     article.style.setProperty('--tile-size', tile.width * scale + 'px ' + tile.height * scale + 'px');
   } else {
     article.style.setProperty('--pattern', 'none');
@@ -976,12 +1039,17 @@ function paperElement(letter, editing) {
   return article;
 }
 
-const draft = loadDraft();
+const replyId = new URL(location.href).searchParams.get('reply');
+const replyKey = /^[a-f0-9]{32}$/.test(replyId) ? replyPrefix + replyId : '';
+const savedReply = replyKey ? readReply(replyKey) : null;
+const draft = savedReply || loadDraft();
+let draftStoreKey = savedReply ? replyKey : draftKey;
 let activePanel = 'paper';
 let activeCategory = 'all';
 let frame = 0;
 let readerLetter = null;
 let studioEnvelopeKey = '';
+let collectionSamples = [];
 
 function paintStudioEnvelope() {
   const { pattern, color, scale } = draft.envelope;
@@ -1004,10 +1072,19 @@ function updateTexture(id, tile) {
     if (readerLetter.envelope.pattern === id) paintEnvelope($('reader-envelope'), readerLetter.envelope);
     if (readerLetter.paper.pattern === id) paperPattern($('reader-paper').firstElementChild, readerLetter.paper);
   }
+  if ($('collection-dialog').open) {
+    for (const { design, envelope, paper } of collectionSamples) {
+      if (design.envelope.pattern === id) paintEnvelope(envelope, design.envelope);
+      if (design.paper.pattern === id) paperPattern(paper, design.paper, .34);
+    }
+  }
 }
 
 function commit() {
-  try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch {}
+  try {
+    if (draftStoreKey === draftKey) localStorage.setItem(draftKey, JSON.stringify(draft));
+    else if (draftStoreKey) sessionStorage.setItem(draftStoreKey, JSON.stringify(draft));
+  } catch {}
   $('studio-status').textContent = '';
   if (!frame) frame = requestAnimationFrame(render);
 }
@@ -1087,6 +1164,120 @@ function setPanel(panel) {
   render();
 }
 
+function applyDesign(design) {
+  Object.assign(draft, normalizeDesign(design));
+  $('skin-image-url').value = draft.skin.image;
+  $('skin-image-status').textContent = '';
+  commit();
+}
+
+function readCollection() {
+  try {
+    const entries = JSON.parse(localStorage.getItem(collectionKey));
+    if (Array.isArray(entries)) {
+      return entries.filter(entry => typeof entry?.id === 'string' && typeof entry.name === 'string' && entry.design)
+        .map(({ id, name, design }) => ({ id, name: cleanText(name, 32), design: normalizeDesign(design) }));
+    }
+  } catch {}
+  return [];
+}
+
+function writeCollection(entries) {
+  try {
+    localStorage.setItem(collectionKey, JSON.stringify(entries));
+  } catch {
+    $('collection-status').textContent = '当前浏览器无法保存搭配，请检查浏览器的存储设置。';
+    return false;
+  }
+  renderCollection(entries);
+  return true;
+}
+
+function renderCollection(entries) {
+  const list = $('collection-list');
+  list.replaceChildren();
+  collectionSamples = [];
+  $('collection-empty').hidden = entries.length > 0;
+  for (const { id, name, design } of entries) {
+    const item = document.createElement('li');
+    item.className = 'collection-item';
+    const sample = document.createElement('div');
+    sample.className = 'collection-sample scene';
+    sample.setAttribute('aria-hidden', 'true');
+    applySkin(sample, sample, { ...design.skin, image: '' });
+    const envelope = document.createElement('canvas');
+    envelope.width = 180;
+    envelope.height = 112;
+    paintEnvelope(envelope, design.envelope);
+    const paper = document.createElement('span');
+    paper.className = 'collection-paper';
+    paper.style.setProperty('--ground', design.paper.color);
+    paper.style.setProperty('--writing-ground', 'color-mix(in srgb, ' + design.paper.color + ' 43%, #fffdf3)');
+    paperPattern(paper, design.paper, .34);
+    sample.append(envelope, paper);
+    collectionSamples.push({ design, envelope, paper });
+
+    const text = document.createElement('div');
+    const title = document.createElement('strong');
+    title.className = 'collection-name';
+    title.textContent = name;
+    const details = document.createElement('small');
+    details.className = 'collection-details';
+    details.textContent = templates.get(design.paper.layout).label + ' · ' + lettering.get(design.paper.font).label;
+    text.append(title, details);
+
+    const actions = document.createElement('div');
+    actions.className = 'collection-actions';
+    const use = addButton(actions, id, '使用', 'quiet', () => {
+      applyDesign(design);
+      $('collection-dialog').close();
+      $('studio-status').textContent = '已使用「' + name + '」。';
+    });
+    use.setAttribute('aria-label', '使用 ' + name);
+    const remove = addButton(actions, id, '移除', 'quiet remove-design', () => {
+      const entries = readCollection().filter(entry => entry.id !== id);
+      if (writeCollection(entries)) {
+        $('collection-status').textContent = '已移除「' + name + '」。';
+        (list.querySelector('button') || $('design-name')).focus();
+      }
+    });
+    remove.setAttribute('aria-label', '移除 ' + name);
+    item.append(sample, text, actions);
+    list.append(item);
+  }
+}
+
+function openCollection(naming) {
+  const input = $('design-name');
+  $('collection-status').textContent = '';
+  input.value = materials.get(draft.paper.pattern).label + ' · ' + templates.get(draft.paper.layout).label;
+  renderCollection(readCollection());
+  $('collection-dialog').showModal();
+  if (naming) {
+    input.focus();
+    input.select();
+  } else {
+    ($('collection-list').querySelector('button') || input).focus();
+  }
+}
+
+$('open-collection').addEventListener('click', () => openCollection(false));
+$('save-design').addEventListener('click', () => openCollection(true));
+$('collection-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = $('design-name');
+  const name = input.value.trim();
+  if (!name) {
+    $('collection-status').textContent = '请填写搭配名称。';
+    input.focus();
+    return;
+  }
+  const entry = { id: newKey(), name, design: normalizeDesign(draft) };
+  if (writeCollection([entry, ...readCollection()])) {
+    $('collection-status').textContent = '已保存「' + name + '」。';
+  }
+});
+
 for (const button of document.querySelectorAll('[data-panel]')) {
   button.addEventListener('click', () => setPanel(button.dataset.panel));
 }
@@ -1158,6 +1349,7 @@ $('skin-image-form').addEventListener('submit', async event => {
   const input = $('skin-image-url');
   const status = $('skin-image-status');
   const submit = event.currentTarget.querySelector('button[type="submit"]');
+  const skin = draft.skin;
   const entered = input.value.trim();
   const image = skinImageUrl(entered);
   if (entered && !image) {
@@ -1177,13 +1369,14 @@ $('skin-image-form').addEventListener('submit', async event => {
         new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Image load timed out.')), 10000); })
       ]);
     } catch {
-      status.textContent = '这张图片没能打开。请检查网址，或换一张公开可访问的图片。';
+      if (draft.skin === skin) status.textContent = '这张图片没能打开。请检查网址，或换一张公开可访问的图片。';
       return;
     } finally {
       clearTimeout(timer);
       submit.disabled = false;
     }
   }
+  if (draft.skin !== skin) return;
   draft.skin.image = image;
   if (input.value.trim() === entered) input.value = image;
   status.textContent = image ? '已应用背景图片。' : '已清除背景图片。';
@@ -1205,6 +1398,7 @@ function openReader(letter, preview) {
   $('studio').hidden = true;
   $('reader').hidden = false;
   $('return-to-edit').hidden = !preview;
+  $('reply-in-style').hidden = preview;
   $('make-new').hidden = preview;
   $('invalid-link').hidden = true;
   $('sealed').hidden = false;
@@ -1214,6 +1408,14 @@ function openReader(letter, preview) {
   $('reader-paper').replaceChildren(paperElement(letter, preview));
   window.scrollTo(0, 0);
   $('open-letter').focus({ preventScroll: true });
+}
+
+function showReplyEditor() {
+  $('reader').hidden = true;
+  $('studio').hidden = false;
+  renderPatterns();
+  setPanel('write');
+  $('body').focus();
 }
 
 $('show-reader').addEventListener('click', () => openReader(draft, true));
@@ -1237,6 +1439,26 @@ $('replay').addEventListener('click', () => {
   $('open-letter').focus({ preventScroll: true });
 });
 
+$('reply-in-style').addEventListener('click', () => {
+  const reply = { ...normalizeDesign(readerLetter), to: '', from: '', body: '' };
+  const id = newKey();
+  const url = new URL(location.href);
+  url.hash = '';
+  url.searchParams.set('reply', id);
+  try {
+    sessionStorage.setItem(replyPrefix + id, JSON.stringify(reply));
+  } catch {
+    draftStoreKey = '';
+    Object.assign(draft, reply);
+    for (const field of ['to', 'body', 'from']) $(field).value = draft[field];
+    $('skin-image-url').value = draft.skin.image;
+    showReplyEditor();
+    $('studio-status').textContent = '当前浏览器无法保留回信草稿，请在关闭页面前生成拆信链接。';
+    return;
+  }
+  location.assign(url.href);
+});
+
 $('share').addEventListener('click', async () => {
   if (!draft.body.trim()) {
     setPanel('write');
@@ -1249,6 +1471,7 @@ $('share').addEventListener('click', async () => {
     const skin = { ...draft.skin, image: draft.skin.background === 'image' ? draft.skin.image : '' };
     const payload = await encodeLetter({ version: 1, ...draft, skin });
     const url = new URL(location.href);
+    url.searchParams.delete('reply');
     url.hash = 'letter=' + payload;
     $('share-url').value = url.href;
     $('copy-status').textContent = '';
@@ -1273,21 +1496,37 @@ $('copy').addEventListener('click', async () => {
   }
 });
 
-if (location.hash.startsWith('#letter=')) {
+async function openCurrentPage() {
+  const hash = location.hash;
+  if (!hash.startsWith('#letter=')) {
+    $('reader').hidden = true;
+    $('studio').hidden = false;
+    if (savedReply) showReplyEditor();
+    else {
+      renderPatterns();
+      render();
+    }
+    return;
+  }
   try {
-    const raw = await decodeLetter(location.hash.slice('#letter='.length));
+    const raw = await decodeLetter(hash.slice('#letter='.length));
+    if (location.hash !== hash) return;
     if (raw?.version !== 1 || typeof raw.body !== 'string' || !raw.body.trim()) throw new Error('Invalid letter.');
     openReader(normalizeDraft(raw), false);
   } catch {
+    if (location.hash !== hash) return;
+    readerLetter = null;
     $('studio').hidden = true;
     $('reader').hidden = false;
+    $('return-to-edit').hidden = true;
     $('sealed').hidden = true;
+    $('opened').hidden = true;
     $('invalid-link').hidden = false;
   }
-} else {
-  renderPatterns();
-  render();
 }
+
+window.addEventListener('hashchange', openCurrentPage);
+await openCurrentPage();
 
 </script>
 </head>
@@ -1310,6 +1549,11 @@ if (location.hash.startsWith('#letter=')) {
           <canvas id="studio-envelope" width="1000" height="620" role="img" aria-label="信封预览" hidden></canvas>
           <div id="studio-paper" class="paper-slot"></div>
         </div>
+        <div class="collection-tools">
+          <button id="open-collection" class="quiet" type="button" aria-haspopup="dialog">搭配簿</button>
+          <button id="save-design" class="quiet" type="button" aria-haspopup="dialog">保存搭配</button>
+        </div>
+        <p id="studio-status" class="status" role="status"></p>
       </section>
       <section class="editor" aria-label="编辑信件">
         <nav class="steps" aria-label="制作步骤">
@@ -1357,7 +1601,6 @@ if (location.hash.startsWith('#letter=')) {
         </div>
       </section>
     </main>
-    <p id="studio-status" class="status" role="status"></p>
   </div>
   <main id="reader" class="reader scene" data-background="desk" hidden>
     <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
@@ -1371,12 +1614,29 @@ if (location.hash.startsWith('#letter=')) {
     <section id="opened" class="opened" hidden>
       <div id="reader-paper" class="paper-slot"></div>
       <div class="reader-actions">
+        <button id="reply-in-style" class="primary" type="button" hidden>用这套搭配回信</button>
         <button id="replay" class="quiet" type="button">再拆一次</button>
         <a id="make-new" class="quiet" href="./">写自己的信</a>
       </div>
     </section>
     <p id="invalid-link" role="alert" hidden>这封信的链接不完整。请向寄信人再要一份链接。</p>
   </main>
+  <dialog id="collection-dialog" aria-labelledby="collection-title">
+    <header class="collection-heading">
+      <h2 id="collection-title">搭配簿</h2>
+      <form method="dialog"><button class="quiet" type="submit">关闭</button></form>
+    </header>
+    <form id="collection-form">
+      <label for="design-name">给当前搭配起个名字</label>
+      <div>
+        <input id="design-name" type="text" maxlength="32" autocomplete="off" required>
+        <button class="primary" type="submit">保存搭配</button>
+      </div>
+    </form>
+    <p id="collection-status" role="status"></p>
+    <p id="collection-empty">保存一套喜欢的搭配，下次写信就能直接用。</p>
+    <ul id="collection-list" class="collection-list" aria-label="已保存的搭配"></ul>
+  </dialog>
   <dialog id="share-dialog" aria-labelledby="share-title">
     <form method="dialog">
       <h2 id="share-title">拆信链接</h2>
