@@ -180,6 +180,30 @@ h1 { font: 400 clamp(25px, 4vw, 43px)/1.15 KaiTi, "STKaiti", "Songti SC", SimSun
 }
 .editor h2 { margin: 19px 0 8px; }
 .editor #paper-options h2:first-child { margin-top: 0; }
+.editor #postage h2 { margin-top: 0; }
+.postage-stamps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.postage-choice {
+  display: grid; justify-items: center; gap: 5px; padding: 5px 1px; background: transparent;
+  border: 1px solid transparent; border-radius: 5px; font-size: 12px;
+}
+.postage-choice[aria-pressed="true"] { border-color: var(--green); background: #fffcf1; }
+.postage-symbol {
+  display: grid; place-items: center; width: 48px; height: 58px; background: var(--stamp-color);
+  color: var(--stamp-ink); font: 32px Georgia, serif; border: 4px solid #fffcf3;
+  outline: 1px dashed #8f7b6599; outline-offset: -2px; box-shadow: 1px 3px 0 #68543d21;
+  transform: rotate(-4deg); transition: transform .2s ease;
+}
+.postage-choice:nth-child(even) .postage-symbol { transform: rotate(4deg); }
+.postage-choice:hover .postage-symbol { transform: rotate(0) translateY(-3px); }
+.postmark-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 22px; }
+.postmark-tool {
+  display: grid; justify-items: center; gap: 2px; min-width: 91px; padding: 7px 11px;
+  border: 1px solid #746052; border-bottom: 5px solid #5b4e43; border-radius: 15px 15px 5px 5px;
+  background: #bc967b; color: #2e241f; font-size: 13px; box-shadow: 2px 4px 5px #59453224;
+  transform: rotate(-6deg);
+}
+.postmark-tool span { font: 22px Georgia, serif; }
+#postage-status { color: var(--muted); font-size: 12px; flex-basis: 100%; }
 .choices, .categories { display: flex; flex-wrap: wrap; gap: 5px; }
 .choice, .category, .font-choice, .pattern-choice {
   min-width: 0; border: 1px solid var(--line); border-radius: 3px;
@@ -248,14 +272,28 @@ h1 { font: 400 clamp(25px, 4vw, 43px)/1.15 KaiTi, "STKaiti", "Songti SC", SimSun
 }
 .sealed { display: grid; place-items: center; min-height: min(610px, 82svh); }
 .sealed button { width: min(92%, 720px); border: 0; background: transparent; display: grid; justify-items: center; gap: 5px; }
-.sealed canvas { transform: rotate(-5deg); }
+.envelope-scene { position: relative; display: block; width: 100%; transform: rotate(-5deg); }
+.wax-seal {
+  position: absolute; left: 50%; top: 53.85%; translate: -50% -50%; width: 6.4%; aspect-ratio: 1;
+  display: grid; place-items: center; border-radius: 47% 53% 46% 54%;
+  border: 1px solid #d39797; background: #a15860; color: #edbcb3;
+  font: clamp(12px, 3vw, 25px)/1 Georgia, serif; box-shadow: 0 3px 5px #43342750;
+  transition: transform .2s ease;
+}
+#open-letter:hover .wax-seal { transform: rotate(12deg) scale(1.12); }
+.opening .wax-seal { animation: seal-release .35s ease-in forwards; }
+@keyframes seal-release { to { transform: rotate(32deg) scale(1.6); opacity: 0; } }
 .sealed button strong { background: var(--green); color: var(--skin-foreground, #fff9ec); border-radius: 4px; padding: 8px 15px; font-size: 15px; }
 #delivery-caption:not(:empty) { background-color: #fffcf2e8; border-radius: 3px; padding: 2px 8px; }
 .opened { padding: 12px 13px 38px; display: grid; justify-items: center; gap: 14px; }
 .opened .paper-slot { width: min(100%, 610px); }
 .opened .paper:focus-visible { outline: 2px solid #6c7f70; outline-offset: 3px; }
-.opened:not([hidden]) .paper { animation: unfold .45s ease-out both; }
-@keyframes unfold { from { opacity: 0; translate: 0 17px; } to { opacity: 1; translate: 0 0; } }
+.opened { perspective: 1200px; }
+.opened:not([hidden]) .paper { transform-origin: center top; animation: unfold .8s cubic-bezier(.2,.6,.3,1) both; }
+@keyframes unfold {
+  from { opacity: 0; transform: rotateX(-32deg) translateY(24px) scale(.96); }
+  to { opacity: 1; transform: rotateX(0) translateY(0) scale(1); }
+}
 #invalid-link { text-align: center; padding: 45px 20px; }
 dialog { width: min(450px, 95vw); border: 1px solid var(--line); border-radius: 5px; background: var(--shelf); color: var(--ink); padding: 19px; }
 dialog::backdrop { background: #25372b66; }
@@ -317,7 +355,7 @@ dialog form { display: grid; gap: 11px; }
   .preview-board .paper[data-layout="frame"] { padding: 17px; }
   .steps { position: sticky; top: 0; z-index: 2; padding-block: 6px; background: var(--shelf); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 </style>
   <script type="module">
@@ -912,6 +950,12 @@ const replyPrefix = 'pattern-post.reply.v1.';
 const templates = new Map(layouts.map(choice => [choice.id, choice]));
 const lettering = new Map(fonts.map(choice => [choice.id, choice]));
 const materials = new Map(patterns.map(choice => [choice.id, choice]));
+const postageStamps = [
+  { id: 'none', label: '素信封', symbol: '', color: '#efe6d5', ink: '#63574c' },
+  { id: 'flower', label: '小花来信', symbol: '✿', color: '#ecd0d8', ink: '#8b475e' },
+  { id: 'moon', label: '月亮邮差', symbol: '☾', color: '#dad6ed', ink: '#60527d' },
+  { id: 'star', label: '星星捎话', symbol: '✶', color: '#f4e5b7', ink: '#8a6338' }
+];
 const defaults = {
   envelope: { pattern: 'paper-lace', color: '#ecdace', scale: 95 },
   paper: { pattern: 'leaves', color: '#dce6d4', scale: 100, layout: 'frame', font: 'soft' },
@@ -935,7 +979,11 @@ function normalizeSurface(value, fallback) {
 
 function normalizeDesign(value) {
   return {
-    envelope: normalizeSurface(value?.envelope, defaults.envelope),
+    envelope: {
+      ...normalizeSurface(value?.envelope, defaults.envelope),
+      stamp: postageStamps.some(stamp => stamp.id === value?.envelope?.stamp) ? value.envelope.stamp : 'none',
+      postmarked: value?.envelope?.postmarked === true
+    },
     paper: {
       ...normalizeSurface(value?.paper, defaults.paper),
       layout: templates.has(value?.paper?.layout) ? value.paper.layout : defaults.paper.layout,
@@ -994,6 +1042,55 @@ function setPressed(container, value) {
 
 function paintEnvelope(canvas, surface) {
   renderArtwork(canvas, { ...surface, template: 'envelope' }, textures);
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(canvas.width / 1000, canvas.height / 780);
+  const stamp = postageStamps.find(item => item.id === surface.stamp);
+  if (stamp && stamp.id !== 'none') {
+    ctx.save();
+    ctx.translate(755, 261);
+    ctx.rotate(.06);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillRect(-43, -49, 86, 98);
+    ctx.fillStyle = stamp.color;
+    ctx.fillRect(-35, -41, 70, 82);
+    ctx.strokeStyle = stamp.ink;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([2, 4]);
+    ctx.strokeRect(-39, -45, 78, 90);
+    ctx.fillStyle = stamp.ink;
+    ctx.textAlign = 'center';
+    ctx.font = '40px Georgia, serif';
+    ctx.fillText(stamp.symbol, 0, 7);
+    ctx.font = '11px SimSun, serif';
+    ctx.fillText('花色邮局', 0, 30);
+    ctx.restore();
+  }
+  if (surface.postmarked) {
+    ctx.save();
+    ctx.translate(683, 286);
+    ctx.rotate(-.2);
+    ctx.strokeStyle = ctx.fillStyle = '#4d5d63cc';
+    ctx.lineWidth = 2.4;
+    for (const radius of [45, 38]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    ctx.font = '15px SimSun, serif';
+    ctx.fillText('花色邮局', 0, -5);
+    ctx.font = '11px SimSun, serif';
+    ctx.fillText('寄出心意', 0, 16);
+    for (const y of [-13, 0, 13]) {
+      ctx.beginPath();
+      ctx.moveTo(45, y);
+      ctx.bezierCurveTo(67, y - 13, 79, y + 13, 110, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function paperPattern(article, surface, ratio = 1) {
@@ -1050,10 +1147,11 @@ let frame = 0;
 let readerLetter = null;
 let studioEnvelopeKey = '';
 let collectionSamples = [];
+let openingAnimation = null;
 
 function paintStudioEnvelope() {
-  const { pattern, color, scale } = draft.envelope;
-  const nextKey = [pattern, color, scale, textures.has(pattern)].join('|');
+  const { pattern, color, scale, stamp, postmarked } = draft.envelope;
+  const nextKey = [pattern, color, scale, stamp, postmarked, textures.has(pattern)].join('|');
   if (nextKey === studioEnvelopeKey) return;
   studioEnvelopeKey = nextKey;
   paintEnvelope($('studio-envelope'), draft.envelope);
@@ -1108,6 +1206,9 @@ function render() {
   $('writing').hidden = !writing;
   $('skin-settings').hidden = !styling;
   $('paper-options').hidden = envelope;
+  $('postage').hidden = !envelope;
+  setPressed($('postage-stamps'), draft.envelope.stamp);
+  $('clear-postmark').hidden = !draft.envelope.postmarked;
   $('preview-board').dataset.arrangement = envelope ? 'envelope' : 'paper';
   $('studio-envelope').hidden = false;
   $('studio-envelope').setAttribute('aria-hidden', String(!envelope));
@@ -1170,6 +1271,40 @@ function applyDesign(design) {
   $('skin-image-status').textContent = '';
   commit();
 }
+
+for (const stamp of postageStamps) {
+  const button = addButton($('postage-stamps'), stamp.id, '', 'postage-choice', () => {
+    draft.envelope.stamp = stamp.id;
+    commit();
+  });
+  const symbol = document.createElement('span');
+  symbol.className = 'postage-symbol';
+  symbol.textContent = stamp.symbol || '—';
+  symbol.setAttribute('aria-hidden', 'true');
+  symbol.style.setProperty('--stamp-color', stamp.color);
+  symbol.style.setProperty('--stamp-ink', stamp.ink);
+  button.append(symbol, stamp.label);
+}
+$('postmark').addEventListener('click', () => {
+  draft.envelope.postmarked = true;
+  commit();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('postmark').animate([
+      { transform: 'rotate(-6deg) translateY(-8px)' },
+      { transform: 'rotate(-6deg) translateY(3px)', offset: .45 },
+      { transform: 'rotate(-6deg) translateY(0)' }
+    ], { duration: 360, easing: 'ease-out' });
+    $('studio-envelope').animate([
+      { translate: '0 0' }, { translate: '0 4px', offset: .4 }, { translate: '0 0' }
+    ], { duration: 360, easing: 'ease-out' });
+  }
+  $('postage-status').textContent = '邮戳盖好了，随信寄出。';
+});
+$('clear-postmark').addEventListener('click', () => {
+  draft.envelope.postmarked = false;
+  commit();
+  $('postage-status').textContent = '已清除邮戳。';
+});
 
 function readCollection() {
   try {
@@ -1393,6 +1528,7 @@ for (const field of ['to', 'body', 'from']) {
 $('writing').addEventListener('submit', event => event.preventDefault());
 
 function openReader(letter, preview) {
+  resetOpening();
   readerLetter = letter;
   applySkin($('reader'), $('reader'), letter.skin);
   $('studio').hidden = true;
@@ -1411,6 +1547,7 @@ function openReader(letter, preview) {
 }
 
 function showReplyEditor() {
+  resetOpening();
   $('reader').hidden = true;
   $('studio').hidden = false;
   renderPatterns();
@@ -1420,11 +1557,33 @@ function showReplyEditor() {
 
 $('show-reader').addEventListener('click', () => openReader(draft, true));
 $('return-to-edit').addEventListener('click', () => {
+  resetOpening();
   $('reader').hidden = true;
   $('studio').hidden = false;
   $('show-reader').focus();
 });
-$('open-letter').addEventListener('click', () => {
+function resetOpening() {
+  openingAnimation?.cancel();
+  openingAnimation = null;
+  $('sealed').classList.remove('opening');
+  $('open-letter').disabled = false;
+}
+
+$('open-letter').addEventListener('click', async () => {
+  if (openingAnimation) return;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('open-letter').disabled = true;
+    $('sealed').classList.add('opening');
+    const animation = $('open-letter').querySelector('.envelope-scene').animate([
+      { transform: 'rotate(-5deg)', opacity: 1 },
+      { transform: 'rotate(-2deg) translateY(-9px)', opacity: 1, offset: .4 },
+      { transform: 'rotate(3deg) translateY(50px) scale(.95)', opacity: 0 }
+    ], { duration: 620, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' });
+    openingAnimation = animation;
+    try { await animation.finished; } catch { return; }
+    if (openingAnimation !== animation) return;
+    resetOpening();
+  }
   $('sealed').hidden = true;
   $('opened').hidden = false;
   const article = $('reader-paper').firstElementChild;
@@ -1433,6 +1592,7 @@ $('open-letter').addEventListener('click', () => {
   window.scrollTo(0, 0);
 });
 $('replay').addEventListener('click', () => {
+  resetOpening();
   $('opened').hidden = true;
   $('sealed').hidden = false;
   window.scrollTo(0, 0);
@@ -1497,6 +1657,8 @@ $('copy').addEventListener('click', async () => {
 });
 
 async function openCurrentPage() {
+  resetOpening();
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   const hash = location.hash;
   if (!hash.startsWith('#letter=')) {
     $('reader').hidden = true;
@@ -1563,6 +1725,15 @@ await openCurrentPage();
           <button type="button" data-panel="skin">皮肤</button>
         </nav>
         <div id="appearance">
+          <section id="postage" aria-label="邮票与邮戳" hidden>
+            <h2>挑一枚邮票</h2>
+            <div id="postage-stamps" class="postage-stamps"></div>
+            <div class="postmark-tools">
+              <button id="postmark" class="postmark-tool" type="button"><span aria-hidden="true">✿</span>盖上邮戳</button>
+              <button id="clear-postmark" class="quiet" type="button" hidden>清除邮戳</button>
+              <p id="postage-status" role="status"></p>
+            </div>
+          </section>
           <section id="paper-options" aria-label="信纸设置">
             <h2>版式</h2>
             <div class="choices" id="layouts"></div>
@@ -1606,9 +1777,12 @@ await openCurrentPage();
     <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
     <section id="sealed" class="sealed">
       <button id="open-letter" type="button">
-        <canvas id="reader-envelope" width="1000" height="620" aria-hidden="true"></canvas>
+        <span class="envelope-scene">
+          <canvas id="reader-envelope" width="1000" height="620" aria-hidden="true"></canvas>
+          <span class="wax-seal" aria-hidden="true">✿</span>
+        </span>
         <span id="delivery-caption"></span>
-        <strong>拆开信封</strong>
+        <strong>点开火漆，拆开信封</strong>
       </button>
     </section>
     <section id="opened" class="opened" hidden>

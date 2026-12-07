@@ -43,6 +43,15 @@
           <button type="button" data-panel="skin">皮肤</button>
         </nav>
         <div id="appearance">
+          <section id="postage" aria-label="邮票与邮戳" hidden>
+            <h2>挑一枚邮票</h2>
+            <div id="postage-stamps" class="postage-stamps"></div>
+            <div class="postmark-tools">
+              <button id="postmark" class="postmark-tool" type="button"><span aria-hidden="true">✿</span>盖上邮戳</button>
+              <button id="clear-postmark" class="quiet" type="button" hidden>清除邮戳</button>
+              <p id="postage-status" role="status"></p>
+            </div>
+          </section>
           <section id="paper-options" aria-label="信纸设置">
             <h2>版式</h2>
             <div class="choices" id="layouts"></div>
@@ -86,9 +95,12 @@
     <div class="reader-top"><strong>花色邮局</strong><button id="return-to-edit" class="quiet" type="button" hidden>返回编辑</button></div>
     <section id="sealed" class="sealed">
       <button id="open-letter" type="button">
-        <canvas id="reader-envelope" width="1000" height="620" aria-hidden="true"></canvas>
+        <span class="envelope-scene">
+          <canvas id="reader-envelope" width="1000" height="620" aria-hidden="true"></canvas>
+          <span class="wax-seal" aria-hidden="true">✿</span>
+        </span>
         <span id="delivery-caption"></span>
-        <strong>拆开信封</strong>
+        <strong>点开火漆，拆开信封</strong>
       </button>
     </section>
     <section id="opened" class="opened" hidden>

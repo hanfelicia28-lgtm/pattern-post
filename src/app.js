@@ -10,6 +10,12 @@ const replyPrefix = 'pattern-post.reply.v1.';
 const templates = new Map(layouts.map(choice => [choice.id, choice]));
 const lettering = new Map(fonts.map(choice => [choice.id, choice]));
 const materials = new Map(patterns.map(choice => [choice.id, choice]));
+const postageStamps = [
+  { id: 'none', label: '素信封', symbol: '', color: '#efe6d5', ink: '#63574c' },
+  { id: 'flower', label: '小花来信', symbol: '✿', color: '#ecd0d8', ink: '#8b475e' },
+  { id: 'moon', label: '月亮邮差', symbol: '☾', color: '#dad6ed', ink: '#60527d' },
+  { id: 'star', label: '星星捎话', symbol: '✶', color: '#f4e5b7', ink: '#8a6338' }
+];
 const defaults = {
   envelope: { pattern: 'paper-lace', color: '#ecdace', scale: 95 },
   paper: { pattern: 'leaves', color: '#dce6d4', scale: 100, layout: 'frame', font: 'soft' },
@@ -33,7 +39,11 @@ function normalizeSurface(value, fallback) {
 
 function normalizeDesign(value) {
   return {
-    envelope: normalizeSurface(value?.envelope, defaults.envelope),
+    envelope: {
+      ...normalizeSurface(value?.envelope, defaults.envelope),
+      stamp: postageStamps.some(stamp => stamp.id === value?.envelope?.stamp) ? value.envelope.stamp : 'none',
+      postmarked: value?.envelope?.postmarked === true
+    },
     paper: {
       ...normalizeSurface(value?.paper, defaults.paper),
       layout: templates.has(value?.paper?.layout) ? value.paper.layout : defaults.paper.layout,
@@ -92,6 +102,55 @@ function setPressed(container, value) {
 
 function paintEnvelope(canvas, surface) {
   renderArtwork(canvas, { ...surface, template: 'envelope' }, textures);
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(canvas.width / 1000, canvas.height / 780);
+  const stamp = postageStamps.find(item => item.id === surface.stamp);
+  if (stamp && stamp.id !== 'none') {
+    ctx.save();
+    ctx.translate(755, 261);
+    ctx.rotate(.06);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillRect(-43, -49, 86, 98);
+    ctx.fillStyle = stamp.color;
+    ctx.fillRect(-35, -41, 70, 82);
+    ctx.strokeStyle = stamp.ink;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([2, 4]);
+    ctx.strokeRect(-39, -45, 78, 90);
+    ctx.fillStyle = stamp.ink;
+    ctx.textAlign = 'center';
+    ctx.font = '40px Georgia, serif';
+    ctx.fillText(stamp.symbol, 0, 7);
+    ctx.font = '11px SimSun, serif';
+    ctx.fillText('花色邮局', 0, 30);
+    ctx.restore();
+  }
+  if (surface.postmarked) {
+    ctx.save();
+    ctx.translate(683, 286);
+    ctx.rotate(-.2);
+    ctx.strokeStyle = ctx.fillStyle = '#4d5d63cc';
+    ctx.lineWidth = 2.4;
+    for (const radius of [45, 38]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    ctx.font = '15px SimSun, serif';
+    ctx.fillText('花色邮局', 0, -5);
+    ctx.font = '11px SimSun, serif';
+    ctx.fillText('寄出心意', 0, 16);
+    for (const y of [-13, 0, 13]) {
+      ctx.beginPath();
+      ctx.moveTo(45, y);
+      ctx.bezierCurveTo(67, y - 13, 79, y + 13, 110, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function paperPattern(article, surface, ratio = 1) {
@@ -148,10 +207,11 @@ let frame = 0;
 let readerLetter = null;
 let studioEnvelopeKey = '';
 let collectionSamples = [];
+let openingAnimation = null;
 
 function paintStudioEnvelope() {
-  const { pattern, color, scale } = draft.envelope;
-  const nextKey = [pattern, color, scale, textures.has(pattern)].join('|');
+  const { pattern, color, scale, stamp, postmarked } = draft.envelope;
+  const nextKey = [pattern, color, scale, stamp, postmarked, textures.has(pattern)].join('|');
   if (nextKey === studioEnvelopeKey) return;
   studioEnvelopeKey = nextKey;
   paintEnvelope($('studio-envelope'), draft.envelope);
@@ -206,6 +266,9 @@ function render() {
   $('writing').hidden = !writing;
   $('skin-settings').hidden = !styling;
   $('paper-options').hidden = envelope;
+  $('postage').hidden = !envelope;
+  setPressed($('postage-stamps'), draft.envelope.stamp);
+  $('clear-postmark').hidden = !draft.envelope.postmarked;
   $('preview-board').dataset.arrangement = envelope ? 'envelope' : 'paper';
   $('studio-envelope').hidden = false;
   $('studio-envelope').setAttribute('aria-hidden', String(!envelope));
@@ -268,6 +331,40 @@ function applyDesign(design) {
   $('skin-image-status').textContent = '';
   commit();
 }
+
+for (const stamp of postageStamps) {
+  const button = addButton($('postage-stamps'), stamp.id, '', 'postage-choice', () => {
+    draft.envelope.stamp = stamp.id;
+    commit();
+  });
+  const symbol = document.createElement('span');
+  symbol.className = 'postage-symbol';
+  symbol.textContent = stamp.symbol || '—';
+  symbol.setAttribute('aria-hidden', 'true');
+  symbol.style.setProperty('--stamp-color', stamp.color);
+  symbol.style.setProperty('--stamp-ink', stamp.ink);
+  button.append(symbol, stamp.label);
+}
+$('postmark').addEventListener('click', () => {
+  draft.envelope.postmarked = true;
+  commit();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('postmark').animate([
+      { transform: 'rotate(-6deg) translateY(-8px)' },
+      { transform: 'rotate(-6deg) translateY(3px)', offset: .45 },
+      { transform: 'rotate(-6deg) translateY(0)' }
+    ], { duration: 360, easing: 'ease-out' });
+    $('studio-envelope').animate([
+      { translate: '0 0' }, { translate: '0 4px', offset: .4 }, { translate: '0 0' }
+    ], { duration: 360, easing: 'ease-out' });
+  }
+  $('postage-status').textContent = '邮戳盖好了，随信寄出。';
+});
+$('clear-postmark').addEventListener('click', () => {
+  draft.envelope.postmarked = false;
+  commit();
+  $('postage-status').textContent = '已清除邮戳。';
+});
 
 function readCollection() {
   try {
@@ -491,6 +588,7 @@ for (const field of ['to', 'body', 'from']) {
 $('writing').addEventListener('submit', event => event.preventDefault());
 
 function openReader(letter, preview) {
+  resetOpening();
   readerLetter = letter;
   applySkin($('reader'), $('reader'), letter.skin);
   $('studio').hidden = true;
@@ -509,6 +607,7 @@ function openReader(letter, preview) {
 }
 
 function showReplyEditor() {
+  resetOpening();
   $('reader').hidden = true;
   $('studio').hidden = false;
   renderPatterns();
@@ -518,11 +617,33 @@ function showReplyEditor() {
 
 $('show-reader').addEventListener('click', () => openReader(draft, true));
 $('return-to-edit').addEventListener('click', () => {
+  resetOpening();
   $('reader').hidden = true;
   $('studio').hidden = false;
   $('show-reader').focus();
 });
-$('open-letter').addEventListener('click', () => {
+function resetOpening() {
+  openingAnimation?.cancel();
+  openingAnimation = null;
+  $('sealed').classList.remove('opening');
+  $('open-letter').disabled = false;
+}
+
+$('open-letter').addEventListener('click', async () => {
+  if (openingAnimation) return;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('open-letter').disabled = true;
+    $('sealed').classList.add('opening');
+    const animation = $('open-letter').querySelector('.envelope-scene').animate([
+      { transform: 'rotate(-5deg)', opacity: 1 },
+      { transform: 'rotate(-2deg) translateY(-9px)', opacity: 1, offset: .4 },
+      { transform: 'rotate(3deg) translateY(50px) scale(.95)', opacity: 0 }
+    ], { duration: 620, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' });
+    openingAnimation = animation;
+    try { await animation.finished; } catch { return; }
+    if (openingAnimation !== animation) return;
+    resetOpening();
+  }
   $('sealed').hidden = true;
   $('opened').hidden = false;
   const article = $('reader-paper').firstElementChild;
@@ -531,6 +652,7 @@ $('open-letter').addEventListener('click', () => {
   window.scrollTo(0, 0);
 });
 $('replay').addEventListener('click', () => {
+  resetOpening();
   $('opened').hidden = true;
   $('sealed').hidden = false;
   window.scrollTo(0, 0);
@@ -595,6 +717,8 @@ $('copy').addEventListener('click', async () => {
 });
 
 async function openCurrentPage() {
+  resetOpening();
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   const hash = location.hash;
   if (!hash.startsWith('#letter=')) {
     $('reader').hidden = true;
