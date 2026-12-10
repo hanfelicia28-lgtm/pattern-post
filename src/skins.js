@@ -1,3 +1,5 @@
+import { safeSwatch } from './inspiration.js';
+
 const skinBase = { palette: 'original', background: 'desk', ground: '#e1e8dc', accent: '#385549', image: '' };
 
 export const skinPalettes = [
@@ -37,7 +39,7 @@ export function normalizeSkin(value) {
     background: backgroundIds.has(value?.background) ? value.background : skinBase.background,
     ground: skinHex(value?.ground, skinBase.ground),
     accent: skinHex(value?.accent, skinBase.accent),
-    image: skinImageUrl(value?.image)
+    image: safeSwatch(value?.image) || skinImageUrl(value?.image)
   };
 }
 
@@ -56,5 +58,6 @@ export function applySkin(root, scene, skin) {
   root.style.setProperty('--skin-accent', colors.accent);
   root.style.setProperty('--skin-foreground', foregroundFor(colors.accent));
   scene.dataset.background = skin.background === 'image' && !photo ? 'solid' : skin.background;
+  if (safeSwatch(photo)) scene.dataset.background = 'swatch';
   scene.style.setProperty('--skin-image', photo ? 'url(' + JSON.stringify(photo) + ')' : 'none');
 }

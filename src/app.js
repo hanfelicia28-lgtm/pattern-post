@@ -3,6 +3,8 @@ import { patterns, patternCategories, layouts, fonts, baseColors } from './catal
 import { encodeLetter, decodeLetter } from './sharing.js';
 import { skinPalettes, skinBackgrounds, skinImageUrl, normalizeSkin, applySkin } from './skins.js';
 
+import { safeSwatch, setupInspiration } from './inspiration.js';
+
 const $ = id => document.getElementById(id);
 const draftKey = 'pattern-post.draft.v1';
 const collectionKey = 'pattern-post.collection.v1';
@@ -10,6 +12,9 @@ const replyPrefix = 'pattern-post.reply.v1.';
 const templates = new Map(layouts.map(choice => [choice.id, choice]));
 const lettering = new Map(fonts.map(choice => [choice.id, choice]));
 const materials = new Map(patterns.map(choice => [choice.id, choice]));
+const customMaterial = { id: 'inspiration', label: '我的灵感花纹', ground: '#f5eddb' };
+materials.set(customMaterial.id, customMaterial);
+const uploadedTiles = new Map();
 const postageStamps = [
   { id: 'none', label: '素信封', symbol: '', color: '#efe6d5', ink: '#63574c' },
   { id: 'flower', label: '小花来信', symbol: '✿', color: '#ecd0d8', ink: '#8b475e' },
@@ -29,8 +34,10 @@ function cleanText(text, length) {
 }
 
 function normalizeSurface(value, fallback) {
-  const available = materials.has(value?.pattern);
+  const image = safeSwatch(value?.image);
+  const available = materials.has(value?.pattern) && (value.pattern !== 'inspiration' || image);
   return {
+    ...(image ? { image } : {}),
     pattern: available ? value.pattern : fallback.pattern,
     color: typeof value?.color === 'string' && /^#[0-9a-f]{6}$/i.test(value.color) ? value.color : fallback.color,
     scale: Number.isInteger(value?.scale) && value.scale >= 60 && value.scale <= 175 ? value.scale : fallback.scale
@@ -100,8 +107,33 @@ function setPressed(container, value) {
   }
 }
 
+function surfaceTextures(surface) {
+  if (surface.pattern !== 'inspiration' || !safeSwatch(surface.image)) return textures;
+  let tile = uploadedTiles.get(surface.image);
+  if (!tile) {
+    tile = document.createElement('canvas'); tile.width = 160; tile.height = 160;
+    uploadedTiles.set(surface.image, tile);
+    const image = new Image(); image.src = surface.image;
+    image.decode().then(() => {
+      if (image.width > 512 || image.height > 512) return;
+      tile.width = image.width; tile.height = image.height;
+      tile.getContext('2d').drawImage(image, 0, 0);
+      studioEnvelopeKey = '';
+      if (!$('studio').hidden) { renderPatterns(); render(); }
+      if (!$('reader').hidden && readerLetter) {
+        paintEnvelope($('reader-envelope'), readerLetter.envelope);
+        paperPattern($('reader-paper').firstElementChild, readerLetter.paper);
+      }
+      for (const { design, envelope, paper } of collectionSamples) {
+        paintEnvelope(envelope, design.envelope); paperPattern(paper, design.paper, .34);
+      }
+    }).catch(() => {});
+  }
+  const result = new Map(textures); result.set('inspiration', tile); return result;
+}
+
 function paintEnvelope(canvas, surface) {
-  renderArtwork(canvas, { ...surface, template: 'envelope' }, textures);
+  renderArtwork(canvas, { ...surface, template: 'envelope' }, surfaceTextures(surface));
   const ctx = canvas.getContext('2d');
   ctx.save();
   ctx.scale(canvas.width / 1000, canvas.height / 780);
@@ -154,9 +186,9 @@ function paintEnvelope(canvas, surface) {
 }
 
 function paperPattern(article, surface, ratio = 1) {
-  const tile = textures.get(surface.pattern);
+  const tile = surfaceTextures(surface).get(surface.pattern);
   if (tile) {
-    article.style.setProperty('--pattern', 'url("' + textureUrls.get(surface.pattern) + '")');
+    article.style.setProperty('--pattern', 'url("' + (surface.pattern === 'inspiration' ? surface.image : textureUrls.get(surface.pattern)) + '")');
     const scale = surface.scale * ratio / 100;
     article.style.setProperty('--tile-size', tile.width * scale + 'px ' + tile.height * scale + 'px');
   } else {
@@ -211,7 +243,7 @@ let openingAnimation = null;
 
 function paintStudioEnvelope() {
   const { pattern, color, scale, stamp, postmarked } = draft.envelope;
-  const nextKey = [pattern, color, scale, stamp, postmarked, textures.has(pattern)].join('|');
+  const nextKey = [pattern, color, scale, stamp, postmarked, draft.envelope.image, textures.has(pattern)].join('|');
   if (nextKey === studioEnvelopeKey) return;
   studioEnvelopeKey = nextKey;
   paintEnvelope($('studio-envelope'), draft.envelope);
@@ -307,13 +339,13 @@ function renderPatterns() {
   container.replaceChildren();
   const category = patternCategories.find(item => item.id === activeCategory);
   const available = category ? category.patterns.map(id => materials.get(id)) : patterns;
-  for (const pattern of available) {
+  for (const pattern of [...(activeSurface().image ? [customMaterial] : []), ...available]) {
     const button = addButton(container, pattern.id, '', 'pattern-choice', () => chooseSurface('pattern', pattern.id));
     const canvas = document.createElement('canvas');
     canvas.width = 166;
     canvas.height = 67;
     canvas.setAttribute('aria-hidden', 'true');
-    paintSwatch(canvas, pattern, textures);
+    paintSwatch(canvas, pattern, surfaceTextures({ ...activeSurface(), pattern: pattern.id }));
     const label = document.createElement('span');
     label.textContent = pattern.label;
     button.append(canvas, label);
@@ -322,12 +354,14 @@ function renderPatterns() {
 
 function setPanel(panel) {
   activePanel = panel;
+  renderPatterns();
   render();
 }
 
 function applyDesign(design) {
   Object.assign(draft, normalizeDesign(design));
-  $('skin-image-url').value = draft.skin.image;
+  renderPatterns();
+  $('skin-image-url').value = skinImageUrl(draft.skin.image);
   $('skin-image-status').textContent = '';
   commit();
 }
@@ -538,7 +572,7 @@ for (const key of ['ground', 'accent']) {
     commit();
   });
 }
-$('skin-image-url').value = draft.skin.image;
+$('skin-image-url').value = skinImageUrl(draft.skin.image);
 $('skin-image-form').addEventListener('submit', async event => {
   event.preventDefault();
   const input = $('skin-image-url');
@@ -671,7 +705,7 @@ $('reply-in-style').addEventListener('click', () => {
     draftStoreKey = '';
     Object.assign(draft, reply);
     for (const field of ['to', 'body', 'from']) $(field).value = draft[field];
-    $('skin-image-url').value = draft.skin.image;
+    $('skin-image-url').value = skinImageUrl(draft.skin.image);
     showReplyEditor();
     $('studio-status').textContent = '当前浏览器无法保留回信草稿，请在关闭页面前生成拆信链接。';
     return;
@@ -746,6 +780,19 @@ async function openCurrentPage() {
     $('invalid-link').hidden = false;
   }
 }
+
+setupInspiration({ choices: fonts, apply({ tile, color, targets, font }) {
+  if (font) draft.paper.font = font;
+  if (tile) {
+    for (const target of targets) {
+      if (target === 'background') {
+        draft.skin.image = tile; draft.skin.background = 'image';
+        draft.skin.palette = 'custom'; draft.skin.ground = color;
+      } else Object.assign(draft[target], { pattern: 'inspiration', image: tile, color });
+    }
+  }
+  activeCategory = 'all'; renderPatterns(); commit();
+} });
 
 window.addEventListener('hashchange', openCurrentPage);
 await openCurrentPage();

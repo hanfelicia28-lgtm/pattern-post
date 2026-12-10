@@ -11,3 +11,17 @@
 运行 `node build.mjs`，把 `src/` 的页面、样式和脚本合并到 `docs/index.html`。GitHub Pages 的发布来源为 `main` 分支的 `/docs` 目录。
 
 字体授权说明在 `docs/assets/fonts/`。
+
+## 灵感剪贴台
+
+点击「从图片找灵感」上传 JPG、PNG 或 WebP（20 MB 以内），框选花纹或一行文字。可提取选区配色，把花纹分别应用到信封、信纸和背景；搭配簿、草稿、拆信链接和回信都会保留这些选择。
+
+文字识别在浏览器内完成，支持中文和英文。识别后以实际字形与本站 5 款字体比较，提供可预览、可应用的近似候选；不承诺识别任意商业字体名称或从图片生成字体文件。装饰字和手写字可能误读，可先校正文字再匹配。适合单行、清晰、对比明显的文字选区。
+
+原图不上传。选区压缩为最长 240 像素、最多 4500 字符的 JPEG 数据，用于花纹平铺和链接携带。分享内容上限 32 KB，解码同样限制大小。链接中包含选中的花纹和信件内容。
+
+`docs/assets/ocr/` 随站点提供 Tesseract.js 6.0.1、Tesseract.js-core 6.0.0 和 `tessdata_fast` 中英文数据；识别时按需加载，首次约 8 MB。来源为 jsDelivr 对应版本以及 `https://tessdata.projectnaptha.com/4.0.0_fast`，许可证一并保留。字体比对不依赖识字工具，网络失败时仍可手动填写选区文字。
+
+## 功能验证
+
+安装 Playwright 和 Chromium 后，先构建，再运行 `node tests/inspiration.cjs`。测试从本地 `docs/` 加载，验证裁切、提色、草稿、三种字体的字形排序、真实中文 OCR、满字数分享、手机回信、识别失败与取消。截图写入系统临时目录。可用 `PLAYWRIGHT_MODULE` 指定现有 Playwright 模块路径、`BROWSER_PATH` 指定现有 Chromium / Edge 可执行文件。命令末尾可传入已部署的页面 URL，以验证线上版本。

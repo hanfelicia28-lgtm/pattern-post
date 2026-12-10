@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 const source = name => readFile(new URL('./src/' + name, import.meta.url), 'utf8');
 const [html, css, ...modules] = await Promise.all([
   source('index.html'), source('style.css'), source('designs.js'),
-  source('catalog.js'), source('sharing.js'), source('skins.js'), source('app.js')
+  source('catalog.js'), source('sharing.js'), source('inspiration.js'), source('skins.js'), source('app.js')
 ]);
 
 const script = modules.map(module => module

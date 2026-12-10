@@ -30,6 +30,7 @@
           <div id="studio-paper" class="paper-slot"></div>
         </div>
         <div class="collection-tools">
+          <button id="open-inspiration" class="quiet" type="button" aria-haspopup="dialog">✂ 从图片找灵感</button>
           <button id="open-collection" class="quiet" type="button" aria-haspopup="dialog">搭配簿</button>
           <button id="save-design" class="quiet" type="button" aria-haspopup="dialog">保存搭配</button>
         </div>
@@ -113,6 +114,57 @@
     </section>
     <p id="invalid-link" role="alert" hidden>这封信的链接不完整。请向寄信人再要一份链接。</p>
   </main>
+  <dialog id="inspiration-dialog" aria-labelledby="inspiration-title">
+    <header class="collection-heading">
+      <div><h2 id="inspiration-title">灵感剪贴台</h2><p>把喜欢的画面，剪进下一封信。</p></div>
+      <form method="dialog"><button class="quiet" type="submit">关闭</button></form>
+    </header>
+    <label class="inspiration-upload">选择灵感图片
+      <input id="inspiration-file" type="file" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <p class="inspiration-note">可以上传照片或 Pinterest 截图。原图在本机处理；选中的小花纹会随拆信链接一起保存。</p>
+    <div id="inspiration-empty">✂<p>一块花布、一页旧信、一张喜欢的海报。<br>从你收藏的图片开始。</p></div>
+    <div id="inspiration-editor" hidden>
+      <div class="inspiration-layout">
+        <section class="inspiration-photo" aria-label="图片选区">
+          <div class="inspiration-mat"><canvas id="inspiration-source" aria-label="拖动框选图片。也可以用下方的选区数值调整。"></canvas></div>
+          <p class="inspiration-note">拖动框选花纹，或一行文字。<output id="crop-size"></output></p>
+        </section>
+        <fieldset id="inspiration-work" disabled>
+          <div class="crop-controls">
+            <label>左 %<input id="crop-x" type="number" min="0" max="99" value="0"></label>
+            <label>上 %<input id="crop-y" type="number" min="0" max="99" value="0"></label>
+            <label>宽 %<input id="crop-w" type="number" min="1" max="100" value="100"></label>
+            <label>高 %<input id="crop-h" type="number" min="1" max="100" value="100"></label>
+          </div>
+          <button id="crop-reset" class="quiet" type="button">选择整张图</button>
+          <section class="inspiration-section">
+            <h3>剪一块花纹</h3>
+            <p>保留花纹和底色，做成可重复铺开的花色。</p>
+            <button id="extract-pattern" class="quiet" type="button">提取选区花纹与配色</button>
+            <div class="inspiration-extracted"><img id="inspiration-swatch" alt="已提取的花纹"><div id="inspiration-palette" class="colors" aria-label="选择提取的底色"></div></div>
+            <div class="inspiration-targets">
+              <label><input id="inspiration-envelope" type="checkbox" checked>信封</label>
+              <label><input id="inspiration-paper" type="checkbox" checked>信纸</label>
+              <label><input id="inspiration-background" type="checkbox">背景</label>
+            </div>
+            <button id="inspiration-apply" class="primary" type="button" disabled>应用这块花纹</button>
+          </section>
+          <section class="inspiration-section">
+            <h3>找一种相近字迹</h3>
+            <p>框住一行清晰文字，识别后与本站的 5 款字体比较字形。</p>
+            <label class="inspiration-language">图中文字<select id="inspiration-language"><option value="chi_sim">中文 / 中英混排</option><option value="eng">英文</option></select></label>
+            <button id="recognize-font" class="quiet" type="button">识别文字并匹配字体</button>
+            <label class="inspiration-transcript" for="inspiration-text">核对文字，也可以直接填写</label>
+            <input id="inspiration-text" type="text" maxlength="32" placeholder="填写选区内的一行文字" autocomplete="off">
+            <button id="match-font" class="quiet" type="button">按这行文字重新匹配</button>
+            <div id="font-results" aria-label="相近字体候选"></div>
+          </section>
+        </fieldset>
+      </div>
+    </div>
+    <footer class="inspiration-feedback"><p id="inspiration-status" role="status"></p><button id="inspiration-cancel" class="quiet" type="button" hidden>取消识别</button></footer>
+  </dialog>
   <dialog id="collection-dialog" aria-labelledby="collection-title">
     <header class="collection-heading">
       <h2 id="collection-title">搭配簿</h2>
