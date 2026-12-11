@@ -21,3 +21,9 @@ const output = html
   .replace('<script type="module" src="./app.js"></script>', () => '<script type="module">\n' + script + '\n</script>');
 
 await writeFile(new URL('./docs/index.html', import.meta.url), output, 'utf8');
+
+const [editorHtml, editorCss, editorJs] = await Promise.all(['editor.html','editor.css','editor.js'].map(source));
+if (/<\/script/i.test(editorJs) || /<\/style/i.test(editorCss)) throw new Error('Unsafe editor inline content.');
+await writeFile(new URL('./docs/editor.html', import.meta.url), editorHtml
+  .replace('<link rel="stylesheet" href="./editor.css">', () => '<style>' + editorCss + '</style>')
+  .replace('<script type="module" src="./editor.js"></script>', () => '<script type="module">' + editorJs + '</script>'));
